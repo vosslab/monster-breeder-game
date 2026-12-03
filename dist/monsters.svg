@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+	<defs>
+		<linearGradient id="monster-belly" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#fff8e9" /><stop offset="1" stop-color="#f0d4a2" /></linearGradient>
+		<linearGradient id="monster-wing" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#d9f3fc" /><stop offset="1" stop-color="#8fc9df" /></linearGradient>
+		<g id="shadow"><ellipse cx="64" cy="114" rx="37" ry="6" fill="#30263c" opacity=".16" /></g>
+		<g id="wings" fill="url(#monster-wing)" stroke="#30263c" stroke-linejoin="round" stroke-width="4"><path d="M39 55C18 45 9 59 19 78c4 8 13 13 24 15-7-13-8-25-4-38Z" /><path d="M89 55c21-10 30 4 20 23-4 8-13 13-24 15 7-13 8-25 4-38Z" /><path d="m26 69 13 7M102 69 89 76" fill="none" stroke="#6baec9" stroke-width="2" /></g>
+		<g id="horns" fill="#ffd06e" stroke="#30263c" stroke-linejoin="round" stroke-width="4"><path d="M48 36C36 31 35 17 43 10c1 12 8 15 14 22Z" /><path d="M80 36c12-5 13-19 5-26-1 12-8 15-14 22Z" /></g>
+		<g id="body" fill="none" stroke="#30263c" stroke-linecap="round" stroke-linejoin="round"><path d="M43 43 29 21l25 14M85 43l14-22-25 14" fill="#ffd7ae" stroke-width="5" /><path d="M29 72C29 40 43 21 64 21s35 19 35 51v18c0 18-14 27-35 27S29 108 29 90Z" fill="currentColor" stroke-width="5" /><path d="M43 94c2 15 11 22 21 22s20-7 22-22c-7 4-14 6-22 6s-15-2-21-6Z" fill="url(#monster-belly)" stroke-width="3" /><path d="M40 101c-9 2-14 10-10 15 4 5 14 2 20-6M88 101c9 2 14 10 10 15-4 5-14 2-20-6" fill="currentColor" stroke-width="5" /><path d="M46 59c0-10 16-10 16 0s-16 10-16 0M66 59c0-10 16-10 16 0s-16 10-16 0" fill="#fffdf8" stroke-width="4" /><circle cx="56" cy="59" r="3" fill="#30263c" stroke="none" /><circle cx="72" cy="59" r="3" fill="#30263c" stroke="none" /><path d="M53 78c7 8 15 8 22 0" stroke-width="4" /><path d="M43 48c8-10 19-14 31-13" opacity=".27" stroke="#fff" stroke-width="4" /></g>
+		<symbol id="purple-horns-wings" viewBox="0 0 128 128"><use href="#shadow" /><use href="#wings" /><use href="#horns" /><g color="#8052c9"><use href="#body" /></g></symbol>
+		<symbol id="purple-horns" viewBox="0 0 128 128"><use href="#shadow" /><use href="#horns" /><g color="#8052c9"><use href="#body" /></g></symbol>
+		<symbol id="purple-wings" viewBox="0 0 128 128"><use href="#shadow" /><use href="#wings" /><g color="#8052c9"><use href="#body" /></g></symbol>
+		<symbol id="purple" viewBox="0 0 128 128"><use href="#shadow" /><g color="#8052c9"><use href="#body" /></g></symbol>
+		<symbol id="green-horns-wings" viewBox="0 0 128 128"><use href="#shadow" /><use href="#wings" /><use href="#horns" /><g color="#52a867"><use href="#body" /></g></symbol>
+		<symbol id="green-horns" viewBox="0 0 128 128"><use href="#shadow" /><use href="#horns" /><g color="#52a867"><use href="#body" /></g></symbol>
+		<symbol id="green-wings" viewBox="0 0 128 128"><use href="#shadow" /><use href="#wings" /><g color="#52a867"><use href="#body" /></g></symbol>
+		<symbol id="green" viewBox="0 0 128 128"><use href="#shadow" /><g color="#52a867"><use href="#body" /></g></symbol>
+	</defs>
+</svg>

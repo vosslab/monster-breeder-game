@@ -1,0 +1,246 @@
+import {
+  boardsFor,
+  genotypeLabel,
+  phenotypeFor,
+  sampleGenotype,
+  type Genotype,
+  type Phenotype,
+  type PunnettBoard,
+} from "./genetics";
+
+export const DICE_PER_ROUND = 5;
+export const ROLLS_PER_ROUND = 3;
+export const ROUNDS_PER_GAME = 10;
+
+export type Pair = { id: string; label: string; left: Genotype; right: Genotype };
+
+export const PAIRS: readonly Pair[] = [
+  {
+    id: "all-mixed",
+    label: "Aa Bb Cc x Aa Bb Cc",
+    left: { A: "Aa", B: "Bb", C: "Cc" },
+    right: { A: "Aa", B: "Bb", C: "Cc" },
+  },
+  {
+    id: "green-horns",
+    label: "Aa BB Cc x aa Bb Cc",
+    left: { A: "Aa", B: "BB", C: "Cc" },
+    right: { A: "aa", B: "Bb", C: "Cc" },
+  },
+  {
+    id: "purple-flight",
+    label: "AA Bb CC x AA bb CC",
+    left: { A: "AA", B: "Bb", C: "CC" },
+    right: { A: "AA", B: "bb", C: "CC" },
+  },
+  {
+    id: "recessive-hunt",
+    label: "Aa Bb Cc x aa bb cc",
+    left: { A: "Aa", B: "Bb", C: "Cc" },
+    right: { A: "aa", B: "bb", C: "cc" },
+  },
+];
+
+export type ContractId =
+  | "purple-parade"
+  | "horn-club"
+  | "green-trio"
+  | "flying-greens"
+  | "flightless-herd"
+  | "full-house"
+  | "monster-zoo"
+  | "identical-quintuplets"
+  | "triple-recessive"
+  | "crowned-greens";
+export type Contract = { id: ContractId; name: string; description: string; points: number };
+export const CONTRACTS: readonly Contract[] = [
+  { id: "purple-parade", name: "Purple Parade", description: "Five purple monsters", points: 10 },
+  { id: "horn-club", name: "Horn Club", description: "Five horned monsters", points: 10 },
+  {
+    id: "green-trio",
+    name: "Green Trio",
+    description: "At least three green monsters",
+    points: 20,
+  },
+  {
+    id: "flying-greens",
+    name: "Flying Greens",
+    description: "At least three green winged monsters",
+    points: 30,
+  },
+  {
+    id: "flightless-herd",
+    name: "Flightless Herd",
+    description: "Five wingless monsters",
+    points: 40,
+  },
+  {
+    id: "full-house",
+    name: "Full House",
+    description: "Three and two of distinct phenotypes",
+    points: 40,
+  },
+  { id: "monster-zoo", name: "Monster Zoo", description: "Five distinct phenotypes", points: 50 },
+  {
+    id: "identical-quintuplets",
+    name: "Identical Quintuplets",
+    description: "Five identical whole genotypes",
+    points: 75,
+  },
+  {
+    id: "triple-recessive",
+    name: "Triple Recessive",
+    description: "At least one aabbcc monster",
+    points: 100,
+  },
+  {
+    id: "crowned-greens",
+    name: "Crowned Greens",
+    description: "At least three green horned monsters",
+    points: 30,
+  },
+];
+
+export type Offspring = { genotype: Genotype; phenotype: Phenotype; held: boolean };
+export type Phase = "choose-pair" | "rolling" | "score" | "game-over";
+export type GameState = {
+  round: number;
+  rollNumber: number;
+  phase: Phase;
+  selectedPairId?: string;
+  offspring: Offspring[];
+  usedContracts: ContractId[];
+  scoredContracts: Partial<Record<ContractId, number>>;
+  score: number;
+};
+
+export function createNewGame(): GameState {
+  return {
+    round: 1,
+    rollNumber: 0,
+    phase: "choose-pair",
+    offspring: [],
+    usedContracts: [],
+    scoredContracts: {},
+    score: 0,
+  };
+}
+export function getPair(id: string): Pair {
+  const pair = PAIRS.find((candidate) => candidate.id === id);
+  if (!pair) throw new Error("Choose an offered breeding pair.");
+  return pair;
+}
+export function boardsForPair(id: string): PunnettBoard[] {
+  const pair = getPair(id);
+  return boardsFor(pair.left, pair.right);
+}
+export function availablePairs(state: GameState): readonly Pair[] {
+  return [PAIRS[0]!, PAIRS[1 + ((state.round - 1) % 3)]!];
+}
+export function selectPair(state: GameState, pairId: string): GameState {
+  if (state.phase !== "choose-pair" && (state.phase !== "rolling" || state.rollNumber !== 0))
+    throw new Error("Finish this round before choosing parents.");
+  if (!availablePairs(state).some((pair) => pair.id === pairId))
+    throw new Error("That pair is not offered this round.");
+  return { ...state, phase: "rolling", selectedPairId: pairId };
+}
+
+function sample(pairId: string, random: () => number): Offspring {
+  const pair = getPair(pairId);
+  const genotype = sampleGenotype(pair.left, pair.right, random);
+  return { genotype, phenotype: phenotypeFor(genotype), held: false };
+}
+export function rollUnheld(state: GameState, random: () => number = Math.random): GameState {
+  if (state.phase !== "rolling" || !state.selectedPairId)
+    throw new Error("Choose parents before rolling.");
+  if (state.rollNumber >= ROLLS_PER_ROUND) throw new Error("All rolls are used. Pick a contract.");
+  const offspring =
+    state.offspring.length === 0
+      ? Array.from({ length: DICE_PER_ROUND }, () => sample(state.selectedPairId!, random))
+      : state.offspring.map((monster) =>
+          monster.held ? monster : sample(state.selectedPairId!, random),
+        );
+  const rollNumber = state.rollNumber + 1;
+  return {
+    ...state,
+    offspring,
+    rollNumber,
+    phase: rollNumber === ROLLS_PER_ROUND ? "score" : "rolling",
+  };
+}
+export function toggleHeld(state: GameState, index: number): GameState {
+  if (state.rollNumber === 0 || state.phase === "game-over")
+    throw new Error("Roll before holding monsters.");
+  if (!Number.isInteger(index) || index < 0 || index >= state.offspring.length)
+    throw new Error("That monster is not in this roll.");
+  return {
+    ...state,
+    offspring: state.offspring.map((monster, current) =>
+      current === index ? { ...monster, held: !monster.held } : monster,
+    ),
+  };
+}
+function phenotypeKey(phenotype: Phenotype): string {
+  return `${phenotype.color}-${phenotype.horns}-${phenotype.wings}`;
+}
+export function meetsContract(id: ContractId, offspring: Offspring[]): boolean {
+  if (offspring.length !== DICE_PER_ROUND) return false;
+  const count = (predicate: (monster: Offspring) => boolean): number =>
+    offspring.filter(predicate).length;
+  const genotypes = offspring.map((monster) => genotypeLabel(monster.genotype));
+  const phenotypes = offspring.map((monster) => phenotypeKey(monster.phenotype));
+  const frequency = (items: string[]): number[] =>
+    Object.values(
+      items.reduce<Record<string, number>>(
+        (all, item) => ({ ...all, [item]: (all[item] ?? 0) + 1 }),
+        {},
+      ),
+    ).sort((left, right) => left - right);
+  switch (id) {
+    case "purple-parade":
+      return count((monster) => monster.phenotype.color === "purple") === 5;
+    case "horn-club":
+      return count((monster) => monster.phenotype.horns) === 5;
+    case "green-trio":
+      return count((monster) => monster.phenotype.color === "green") >= 3;
+    case "flying-greens":
+      return (
+        count((monster) => monster.phenotype.color === "green" && monster.phenotype.wings) >= 3
+      );
+    case "flightless-herd":
+      return count((monster) => !monster.phenotype.wings) === 5;
+    case "full-house":
+      return frequency(phenotypes).join(",") === "2,3";
+    case "monster-zoo":
+      return new Set(phenotypes).size === 5;
+    case "identical-quintuplets":
+      return new Set(genotypes).size === 1;
+    case "triple-recessive":
+      return genotypes.includes("aa bb cc");
+    case "crowned-greens":
+      return (
+        count((monster) => monster.phenotype.color === "green" && monster.phenotype.horns) >= 3
+      );
+  }
+}
+export function scoreContract(state: GameState, id: ContractId): GameState {
+  if ((state.phase !== "rolling" && state.phase !== "score") || state.rollNumber === 0)
+    throw new Error("Roll before scoring.");
+  if (state.usedContracts.includes(id)) throw new Error("That contract is already used.");
+  const contract = CONTRACTS.find((candidate) => candidate.id === id);
+  if (!contract) throw new Error("Choose a contract on the scorecard.");
+  const usedContracts = [...state.usedContracts, id];
+  const earned = meetsContract(id, state.offspring) ? contract.points : 0;
+  const gameOver = usedContracts.length === ROUNDS_PER_GAME;
+  return {
+    ...state,
+    round: gameOver ? state.round : state.round + 1,
+    rollNumber: 0,
+    phase: gameOver ? "game-over" : "choose-pair",
+    selectedPairId: undefined,
+    offspring: [],
+    usedContracts,
+    scoredContracts: { ...state.scoredContracts, [id]: earned },
+    score: state.score + earned,
+  };
+}

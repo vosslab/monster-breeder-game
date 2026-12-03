@@ -1,0 +1,214 @@
+import {
+  CONTRACTS,
+  availablePairs,
+  createNewGame,
+  meetsContract,
+  rollUnheld,
+  scoreContract,
+  selectPair,
+  toggleHeld,
+  type Contract,
+  type Offspring,
+  type GameState,
+  type Pair,
+} from "./game";
+import {
+  genotypeLabel,
+  phenotypeFor,
+  createPunnettBoard,
+  type Genotype,
+  type Locus,
+} from "./genetics";
+import { clearGame, loadGame, saveGame } from "./save";
+
+const loaded = loadGame();
+let state: GameState = loaded.kind === "saved" ? loaded.game.state : createNewGame();
+let message =
+  loaded.kind === "invalid"
+    ? "This saved game is not usable. Start a fresh scorecard."
+    : loaded.kind === "empty"
+      ? "Choose a pair to set the odds for this round."
+      : "Your saved scorecard is ready.";
+let newDieIndexes = new Set<number>();
+let focusTarget: string | undefined;
+
+function phenotypeIcon(die: Offspring): string {
+  const body = die.phenotype.color;
+  const horns = die.phenotype.horns ? "-horns" : "";
+  const wings = die.phenotype.wings ? "-wings" : "";
+  return `<svg class="monster" viewBox="0 0 128 128" aria-hidden="true"><use href="monsters.svg#${body}${horns}${wings}"></use></svg>`;
+}
+
+function monsterIcon(genotype: Genotype): string {
+  return phenotypeIcon({ genotype, phenotype: phenotypeFor(genotype), held: false });
+}
+
+function genotypeText(genotype: Genotype): string {
+  return genotypeLabel(genotype);
+}
+
+function save(): void {
+  if (!saveGame(state)) message = "This browser cannot save the scorecard.";
+}
+
+function apply(next: GameState, note: string, nextFocus?: string): void {
+  newDieIndexes =
+    next.rollNumber > state.rollNumber
+      ? new Set(
+          next.offspring.flatMap((die, index) =>
+            state.offspring[index]?.held || state.offspring[index] === die ? [] : [index],
+          ),
+        )
+      : new Set();
+  state = next;
+  message = note;
+  focusTarget = nextFocus;
+  save();
+  render();
+}
+
+function geneBoard(pair: Pair, gene: Locus): string {
+  const board = createPunnettBoard(gene, pair.left[gene], pair.right[gene]);
+  const rows = board.rows
+    .map(
+      (allele, index) =>
+        `<tr><th>${allele}</th>${board.cells
+          .filter((cell) => cell.row === index)
+          .map((cell) => `<td>${cell.genotype}</td>`)
+          .join("")}</tr>`,
+    )
+    .join("");
+  const name = gene === "A" ? "Body color" : gene === "B" ? "Horns" : "Wings";
+  const label = gene === "A" ? "Purple" : gene === "B" ? "Horns" : "Wings";
+  return `<section class="gene-board"><h3>${name}</h3><table><caption>${label} is dominant</caption><thead><tr><th></th>${board.columns.map((allele) => `<th>${allele}</th>`).join("")}</tr></thead><tbody>${rows}</tbody></table></section>`;
+}
+
+function pairCard(pair: Pair): string {
+  const selected = state.selectedPairId === pair.id ? " selected" : "";
+  const selectable = state.rollNumber === 0;
+  return `<button class="pair${selected}" data-pair="${pair.id}" type="button" ${selectable ? "" : "disabled"}><span class="pair-monsters">${monsterIcon(pair.left)}${monsterIcon(pair.right)}</span><span>Breeding pair</span><strong>${pair.label}</strong><small>Sets this round's inheritance odds.</small></button>`;
+}
+
+function dieCard(die: Offspring, index: number): string {
+  const held = die.held ? " held" : "";
+  const fresh = newDieIndexes.has(index) ? " new" : "";
+  const canHold = state.phase === "rolling" && state.rollNumber < 3;
+  const phenotype = `${die.phenotype.color}, ${die.phenotype.horns ? "horned" : "no horns"}, ${die.phenotype.wings ? "winged" : "no wings"}`;
+  return `<button class="offspring${held}${fresh}" data-die="${index}" type="button" aria-pressed="${die.held}" ${canHold ? "" : "disabled"}><span class="sr-only">${die.held ? "Release" : "Hold"} ${genotypeText(die.genotype)}</span>${phenotypeIcon(die)}<strong>${genotypeText(die.genotype)}</strong><span>${phenotype}</span><em>${die.held ? "Held" : "Reroll"}</em></button>`;
+}
+
+function contractProgress(contract: Contract): string {
+  const dice = state.offspring;
+  if (dice.length !== 5) return `Worth ${contract.points} points`;
+  const count = (matches: (die: Offspring) => boolean): number => dice.filter(matches).length;
+  const genotypes = dice.map((die) => genotypeText(die.genotype));
+  const phenotypes = dice.map(
+    (die) => `${die.phenotype.color}-${die.phenotype.horns}-${die.phenotype.wings}`,
+  );
+  switch (contract.id) {
+    case "purple-parade":
+      return `${count((die) => die.phenotype.color === "purple")}/5 purple`;
+    case "horn-club":
+      return `${count((die) => die.phenotype.horns)}/5 horned`;
+    case "green-trio":
+      return `${count((die) => die.phenotype.color === "green")}/3 green`;
+    case "flying-greens":
+      return `${count((die) => die.phenotype.color === "green" && die.phenotype.wings)}/3 flying green`;
+    case "flightless-herd":
+      return `${count((die) => !die.phenotype.wings)}/5 wingless`;
+    case "full-house":
+      return `${new Set(phenotypes).size} phenotype groups`;
+    case "monster-zoo":
+      return `${new Set(phenotypes).size}/5 distinct phenotypes`;
+    case "identical-quintuplets":
+      return `${Math.max(...genotypes.map((genotype) => count((die) => genotypeText(die.genotype) === genotype)))}/5 matching genotypes`;
+    case "triple-recessive":
+      return genotypes.includes("aa bb cc") ? "Triple recessive found" : "Need one aabbcc";
+    case "crowned-greens":
+      return `${count((die) => die.phenotype.color === "green" && die.phenotype.horns)}/3 green horned`;
+  }
+}
+
+function scorecard(): string {
+  return CONTRACTS.map((contract) => {
+    const earned = state.scoredContracts[contract.id];
+    const used = earned !== undefined;
+    const possible = state.offspring.length === 5 && meetsContract(contract.id, state.offspring);
+    const enabled = state.offspring.length === 5 && !used;
+    return `<li class="contract${used ? " used" : ""}"><div><strong>${contract.name}</strong><span>${contract.description}</span><small>${used ? `Scored ${earned} points` : contractProgress(contract)}</small></div><button data-score="${contract.id}" type="button" ${enabled ? "" : "disabled"}>${used ? `${earned} points` : possible ? `${contract.points} points` : "Scratch 0"}</button></li>`;
+  }).join("");
+}
+
+function bind(root: HTMLElement): void {
+  root
+    .querySelectorAll<HTMLButtonElement>("[data-pair]")
+    .forEach((button) =>
+      button.addEventListener("click", () =>
+        apply(
+          selectPair(state, button.dataset.pair!),
+          "Pair chosen. The Punnett squares show the odds.",
+          `[data-pair="${button.dataset.pair}"]`,
+        ),
+      ),
+    );
+  root
+    .querySelectorAll<HTMLButtonElement>("[data-die]")
+    .forEach((button) =>
+      button.addEventListener("click", () =>
+        apply(
+          toggleHeld(state, Number(button.dataset.die)),
+          button.getAttribute("aria-pressed") === "true"
+            ? "Monster released for replacement."
+            : "Monster held for the next roll.",
+          `[data-die="${button.dataset.die}"]`,
+        ),
+      ),
+    );
+  root
+    .querySelector<HTMLButtonElement>("[data-roll]")
+    ?.addEventListener("click", () =>
+      apply(
+        rollUnheld(state),
+        state.rollNumber === 0
+          ? "Five offspring hatched. Hold the ones you want to keep."
+          : state.rollNumber === 2
+            ? "Final roll complete. Choose a matching contract."
+            : "Unheld monsters were replaced.",
+      ),
+    );
+  root.querySelectorAll<HTMLButtonElement>("[data-score]").forEach((button) =>
+    button.addEventListener("click", () => {
+      const contract = CONTRACTS.find((item) => item.id === button.dataset.score)!;
+      apply(
+        scoreContract(state, contract.id),
+        `${contract.name} scored for ${meetsContract(contract.id, state.offspring) ? contract.points : 0} points.`,
+      );
+    }),
+  );
+  root.querySelector<HTMLButtonElement>("[data-restart]")?.addEventListener("click", () => {
+    clearGame();
+    apply(createNewGame(), "A fresh scorecard is waiting.");
+  });
+}
+
+function render(): void {
+  const root = document.querySelector<HTMLElement>("#game");
+  if (root === null) throw new Error("Game root is missing.");
+  if (state.phase === "game-over") {
+    root.innerHTML = `<main class="end"><p class="eyebrow">Final score</p><h1>${state.score} points</h1><p>You filled every genetics contract in ten rounds.</p><ol class="final-scorecard">${scorecard()}</ol><button data-restart type="button">Play again</button></main>`;
+    bind(root);
+    return;
+  }
+  const pairs = availablePairs(state);
+  const pair = pairs.find((candidate) => candidate.id === state.selectedPairId);
+  const scoring = state.phase === "score";
+  const start = state.phase === "choose-pair";
+  root.innerHTML = `<header><div><p class="eyebrow">Mendelian monster dice</p><h1>Monster <span>Yahtzee</span></h1></div><div class="round"><strong>Round ${state.round} of 10</strong><span>${state.score} points</span></div></header><main class="layout"><aside class="scorecard"><h2>Contract scorecard</h2><p>After any roll, score a matching contract or take zero points.</p><ol>${scorecard()}</ol></aside><section class="play"><div class="intro"><h2>${scoring ? "Choose a contract" : `Roll ${state.rollNumber} of 3`}</h2><p>${message}</p></div><section class="pair-picker"><h3>Choose this round's parents</h3><div>${pairs.map(pairCard).join("")}</div></section><section class="offspring-grid" aria-label="Five potential offspring">${state.offspring.map(dieCard).join("")}</section><div class="actions"><button class="roll" data-roll type="button" ${state.phase !== "rolling" || scoring ? "disabled" : ""}>${state.rollNumber === 0 ? "Roll five offspring" : state.rollNumber < 3 ? `Reroll unheld (${3 - state.rollNumber} remaining)` : "Choose a contract"}</button>${start ? "<span>Choose a pair to begin this round.</span>" : scoring ? "<span>Score a category to start the next round.</span>" : "<span>Click a monster to hold or release it. Rerolls generate replacement offspring.</span>"}</div>${pair === undefined ? "" : `<section class="squares"><h2>Three small Punnett squares</h2><p>Each replacement samples one cell from every independently assorted gene.</p><div>${(["A", "B", "C"] as Locus[]).map((gene) => geneBoard(pair, gene)).join("")}</div></section>`}</section></main>`;
+  bind(root);
+  if (focusTarget !== undefined) {
+    root.querySelector<HTMLElement>(focusTarget)?.focus();
+    focusTarget = undefined;
+  }
+}
+
+render();

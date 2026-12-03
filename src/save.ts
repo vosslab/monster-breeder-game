@@ -1,0 +1,166 @@
+import {
+  CONTRACTS,
+  PAIRS,
+  ROUNDS_PER_GAME,
+  availablePairs,
+  type ContractId,
+  type GameState,
+  type Offspring,
+  type Phase,
+} from "./game";
+import { phenotypeFor, type Genotype, type Phenotype } from "./genetics";
+
+export const SAVE_KEY = "monster-yahtzee-v3";
+export type SavedGame = { version: 3; state: GameState };
+export type LoadResult =
+  | { kind: "empty" }
+  | { kind: "invalid" }
+  | { kind: "unavailable" }
+  | { kind: "saved"; game: SavedGame };
+function record(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+function gene(value: unknown, locus: "A" | "B" | "C"): boolean {
+  const lower = locus.toLowerCase();
+  return (
+    value === `${locus}${locus}` || value === `${locus}${lower}` || value === `${lower}${lower}`
+  );
+}
+function genotype(value: unknown): value is Genotype {
+  return record(value) && gene(value.A, "A") && gene(value.B, "B") && gene(value.C, "C");
+}
+function phenotype(value: unknown): value is Phenotype {
+  return (
+    record(value) &&
+    (value.color === "purple" || value.color === "green") &&
+    typeof value.horns === "boolean" &&
+    typeof value.wings === "boolean"
+  );
+}
+function integer(value: unknown): value is number {
+  return typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
+}
+function phase(value: unknown): value is Phase {
+  return (
+    value === "choose-pair" || value === "rolling" || value === "score" || value === "game-over"
+  );
+}
+function child(value: unknown): value is Offspring {
+  return (
+    record(value) &&
+    genotype(value.genotype) &&
+    phenotype(value.phenotype) &&
+    typeof value.held === "boolean" &&
+    value.phenotype.color === phenotypeFor(value.genotype).color &&
+    value.phenotype.horns === phenotypeFor(value.genotype).horns &&
+    value.phenotype.wings === phenotypeFor(value.genotype).wings
+  );
+}
+
+function scoredContracts(
+  value: unknown,
+  usedContracts: ContractId[],
+): value is GameState["scoredContracts"] {
+  if (!record(value)) return false;
+  const keys = Object.keys(value);
+  if (
+    keys.length !== usedContracts.length ||
+    !keys.every((id) => usedContracts.includes(id as ContractId))
+  )
+    return false;
+  return keys.every((id) => {
+    const contract = CONTRACTS.find((candidate) => candidate.id === id);
+    const earned = value[id];
+    return contract !== undefined && (earned === 0 || earned === contract.points);
+  });
+}
+
+function phaseMatchesRound(state: GameState): boolean {
+  const expectedRound =
+    state.phase === "game-over" ? ROUNDS_PER_GAME : state.usedContracts.length + 1;
+  if (state.round !== expectedRound) return false;
+  if (state.phase === "choose-pair")
+    return (
+      state.rollNumber === 0 && state.selectedPairId === undefined && state.offspring.length === 0
+    );
+  if (state.phase === "game-over")
+    return (
+      state.rollNumber === 0 && state.selectedPairId === undefined && state.offspring.length === 0
+    );
+  if (
+    state.selectedPairId === undefined ||
+    !availablePairs(state).some((pair) => pair.id === state.selectedPairId)
+  )
+    return false;
+  if (state.phase === "rolling")
+    return (
+      state.rollNumber < 3 &&
+      (state.rollNumber === 0 ? state.offspring.length === 0 : state.offspring.length === 5)
+    );
+  return state.rollNumber === 3 && state.offspring.length === 5;
+}
+
+function scoreMatches(state: GameState): boolean {
+  const earned = Object.values(state.scoredContracts).reduce((total, value) => total + value, 0);
+  return state.score === earned;
+}
+
+function validState(value: unknown): value is GameState {
+  if (
+    !record(value) ||
+    !integer(value.round) ||
+    value.round < 1 ||
+    value.round > ROUNDS_PER_GAME ||
+    !integer(value.rollNumber) ||
+    value.rollNumber > 3 ||
+    !phase(value.phase) ||
+    !integer(value.score) ||
+    !Array.isArray(value.offspring) ||
+    !value.offspring.every(child) ||
+    !Array.isArray(value.usedContracts) ||
+    !value.usedContracts.every((id): id is ContractId =>
+      CONTRACTS.some((contract) => contract.id === id),
+    ) ||
+    new Set(value.usedContracts).size !== value.usedContracts.length ||
+    value.usedContracts.length > ROUNDS_PER_GAME ||
+    !scoredContracts(value.scoredContracts, value.usedContracts)
+  )
+    return false;
+  if (value.selectedPairId !== undefined && !PAIRS.some((pair) => pair.id === value.selectedPairId))
+    return false;
+  const state = value as GameState;
+  return phaseMatchesRound(state) && scoreMatches(state);
+}
+export function loadGame(): LoadResult {
+  let raw: string | null;
+  try {
+    raw = localStorage.getItem(SAVE_KEY);
+  } catch {
+    return { kind: "unavailable" };
+  }
+  if (raw === null) return { kind: "empty" };
+  try {
+    const saved: unknown = JSON.parse(raw);
+    return record(saved) && saved.version === 3 && validState(saved.state)
+      ? { kind: "saved", game: saved as SavedGame }
+      : { kind: "invalid" };
+  } catch {
+    return { kind: "invalid" };
+  }
+}
+export function saveGame(state: GameState): boolean {
+  try {
+    localStorage.setItem(SAVE_KEY, JSON.stringify({ version: 3, state }));
+    return true;
+  } catch {
+    return false;
+  }
+}
+export function clearGame(): boolean {
+  try {
+    localStorage.removeItem(SAVE_KEY);
+    return true;
+  } catch {
+    return false;
+  }
+}

@@ -71,9 +71,11 @@ mkdir -p dist
 
 cp src/index.html dist/index.html
 cp src/style.css dist/style.css
+cp src/monsters.svg dist/monsters.svg
 touch dist/.nojekyll
 
 test -f dist/index.html
 test -f dist/main.js
+test -f dist/monsters.svg
 
 echo "Built dist/ (GitHub Pages-ready)."
