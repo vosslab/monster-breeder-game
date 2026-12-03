@@ -6,7 +6,6 @@ import {
   type ExtraLocus,
   type RoundGenotype,
   genome,
-  genotypeLabel,
   phenotypeFor,
   sampleGenotype,
   type Genotype,
@@ -111,7 +110,7 @@ export const CONTRACTS: readonly Contract[] = [
   {
     id: "identical-quintuplets",
     name: "Identical Quintuplets",
-    description: "Five identical whole genotypes",
+    description: "Five identical whole phenotypes",
     points: 100,
   },
   {
@@ -253,7 +252,6 @@ export function meetsContract(
   if (offspring.length !== DICE_PER_ROUND) return false;
   const count = (predicate: (monster: Offspring) => boolean): number =>
     offspring.filter(predicate).length;
-  const genotypes = offspring.map((monster) => genotypeLabel(monster.genotype));
   const phenotypes = offspring.map(phenotypeKey);
   const frequency = (items: string[]): number[] =>
     Object.values(
@@ -286,7 +284,7 @@ export function meetsContract(
     case "monster-zoo":
       return new Set(phenotypes).size === 5;
     case "identical-quintuplets":
-      return new Set(genotypes).size === 1;
+      return new Set(phenotypes).size === 1;
     case "triple-recessive":
       return offspring.some(
         ({ genotype }) => genotype.A === "aa" && genotype.B === "bb" && genotype.C === "cc",

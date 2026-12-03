@@ -36,7 +36,7 @@ Full House and Monster Zoo.
 You get up to three rolls per round. Score one unused contract after any roll,
 or scratch it for zero. Thirteen rounds fill the scorecard. Full House looks for
 three monsters of one appearance and two of another. Identical Quintuplets
-requires all five to match at every gene.
+requires all five to share every expressed trait, including the spotlight trait when active.
 
 ## Play locally
 

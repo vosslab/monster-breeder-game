@@ -217,7 +217,6 @@ function contractProgress(contract: Contract): string {
   const dice = state.offspring;
   if (dice.length !== 5) return `Worth ${contract.points} points`;
   const count = (matches: (die: Offspring) => boolean): number => dice.filter(matches).length;
-  const genotypes = dice.map((die) => genotypeText(die.genotype));
   const phenotypes = dice.map(phenotypeKey);
   switch (contract.id) {
     case "feature-trio":
@@ -239,7 +238,7 @@ function contractProgress(contract: Contract): string {
     case "monster-zoo":
       return `${new Set(phenotypes).size}/5 distinct phenotypes`;
     case "identical-quintuplets":
-      return `${Math.max(...genotypes.map((genotype) => count((die) => genotypeText(die.genotype) === genotype)))}/5 matching genotypes`;
+      return `${Math.max(...phenotypes.map((key) => phenotypes.filter((other) => other === key).length))}/5 matching phenotypes`;
     case "triple-recessive":
       return dice.some(
         ({ genotype }) => genotype.A === "aa" && genotype.B === "bb" && genotype.C === "cc",

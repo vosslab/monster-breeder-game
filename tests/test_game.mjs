@@ -95,8 +95,19 @@ test("each contract recognizes its distinct genetics pattern", () => {
   assert.equal(meetsContract("full-house", [purple, purple, purple, green, green]), true);
   assert.equal(meetsContract("monster-zoo", [purple, green, hornless, wingless, recessive]), true);
   assert.equal(
-    meetsContract("identical-quintuplets", Array(5).fill(monster("Aa", "Bb", "Cc"))),
+    meetsContract("identical-quintuplets", [
+      purple,
+      purple,
+      purple,
+      purple,
+      monster("Aa", "Bb", "Cc"),
+    ]),
     true,
+  );
+  const fuzzy = { ...purple, genotype: { ...purple.genotype, F: "ff" } };
+  assert.equal(
+    meetsContract("identical-quintuplets", [purple, purple, purple, purple, fuzzy]),
+    false,
   );
   assert.equal(
     meetsContract("triple-recessive", [recessive, purple, purple, purple, purple]),

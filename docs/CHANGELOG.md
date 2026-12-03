@@ -2,6 +2,8 @@
 
 ### Additions and New Features
 
+- Score Identical Quintuplets when all five offspring share their whole phenotype.
+
 - Raised Full House to 65 points to account for its difficulty on diverse crosses. Flightless Herd remains 50 points.
 
 - Draw the opening challenge from six illustrated two-gene combinations and calculate the goal and breeding odds from that draw.
