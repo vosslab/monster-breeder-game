@@ -1,5 +1,7 @@
 import {
   boardsFor,
+  CORE_LOCI,
+  type Locus,
   EXTRA_LOCI,
   type ExtraLocus,
   type RoundGenotype,
@@ -58,7 +60,7 @@ export type ContractId =
   | "monster-zoo"
   | "identical-quintuplets"
   | "triple-recessive"
-  | "crowned-greens";
+  | "opening-challenge";
 export type Contract = { id: ContractId; name: string; description: string; points: number };
 export const CONTRACTS: readonly Contract[] = [
   {
@@ -103,7 +105,7 @@ export const CONTRACTS: readonly Contract[] = [
     id: "full-house",
     name: "Full House",
     description: "Three and two of distinct phenotypes",
-    points: 20,
+    points: 65,
   },
   { id: "monster-zoo", name: "Monster Zoo", description: "Five distinct phenotypes", points: 10 },
   {
@@ -119,9 +121,9 @@ export const CONTRACTS: readonly Contract[] = [
     points: 30,
   },
   {
-    id: "crowned-greens",
-    name: "Crowned Greens",
-    description: "At least three green horned monsters",
+    id: "opening-challenge",
+    name: "Opening Challenge",
+    description: "Three monsters matching both opening traits",
     points: 15,
   },
 ];
@@ -131,6 +133,7 @@ export const ROUNDS_PER_GAME = CONTRACTS.length;
 export type Offspring = { genotype: RoundGenotype; phenotype: Phenotype; held: boolean };
 export type Phase = "choose-pair" | "rolling" | "score" | "game-over";
 export type GameState = {
+  opening: CoreLocus[];
   extras: ExtraLocus[];
   round: number;
   rollNumber: number;
@@ -140,12 +143,27 @@ export type GameState = {
   results: Partial<Record<ContractId, "fulfilled" | "scratched">>;
 };
 
-export const GENE_COUNTS = [5, 6, 7, 8] as const;
-export function createNewGame(geneCount = 6): GameState {
-  if (!GENE_COUNTS.some((count) => count === geneCount))
-    throw new Error("Choose a supported gene count.");
+export type CoreLocus = (typeof CORE_LOCI)[number];
+export const openingTraits = { A: "green", B: "horned", C: "winged", D: "bumpy" } as const;
+export function openingMatch(locus: CoreLocus, genotype: RoundGenotype): boolean {
+  const call = genotype[locus];
+  if (!call) return false;
+  const recessive = call === locus.toLowerCase().repeat(2);
+  return locus === "A" || locus === "D" ? recessive : !recessive;
+}
+export function coreForRound(round: number, opening: CoreLocus[]): CoreLocus[] {
+  if (round === 1) return opening;
+  return CORE_LOCI.slice(0, Math.min(4, Math.max(2, round)));
+}
+export function activeLoci(round: number, extras: ExtraLocus[], opening: CoreLocus[]): Locus[] {
+  return [...coreForRound(round, opening), ...extras];
+}
+export function createNewGame(random: () => number = Math.random): GameState {
+  const pool = [...CORE_LOCI];
+  const draw = (): CoreLocus => pool.splice(Math.floor(random() * pool.length), 1)[0]!;
   return {
-    extras: nextFeatures([], geneCount - 4),
+    opening: [draw(), draw()].sort(),
+    extras: [],
     round: 1,
     rollNumber: 0,
     phase: "choose-pair",
@@ -174,22 +192,21 @@ export function selectPair(state: GameState, pairId: string): GameState {
   return { ...state, phase: "rolling", selectedPairId: pairId };
 }
 
-function sample(pairId: string, random: () => number, extras: ExtraLocus[]): Offspring {
+function sample(pairId: string, random: () => number, loci: Locus[]): Offspring {
   const pair = getPair(pairId);
-  const genotype = sampleGenotype(pair.left, pair.right, random, extras);
+  const genotype = sampleGenotype(pair.left, pair.right, random, loci);
   return { genotype, phenotype: phenotypeFor(genotype), held: false };
 }
 export function rollUnheld(state: GameState, random: () => number = Math.random): GameState {
   if (state.phase !== "rolling" || !state.selectedPairId)
     throw new Error("Choose parents before rolling.");
   if (state.rollNumber >= ROLLS_PER_ROUND) throw new Error("All rolls are used. Pick a contract.");
+  const loci = activeLoci(state.round, state.extras, state.opening);
   const offspring =
     state.offspring.length === 0
-      ? Array.from({ length: DICE_PER_ROUND }, () =>
-          sample(state.selectedPairId!, random, state.extras),
-        )
+      ? Array.from({ length: DICE_PER_ROUND }, () => sample(state.selectedPairId!, random, loci))
       : state.offspring.map((monster) =>
-          monster.held ? monster : sample(state.selectedPairId!, random, state.extras),
+          monster.held ? monster : sample(state.selectedPairId!, random, loci),
         );
   const rollNumber = state.rollNumber + 1;
   return {
@@ -217,9 +234,10 @@ export function phenotypeKey({ phenotype, genotype }: Offspring): string {
 }
 export function spotlightCount(
   offspring: Offspring[],
-  locus: ExtraLocus,
+  locus: ExtraLocus | undefined,
   greenOnly: boolean,
 ): number {
+  if (!locus) return 0;
   return offspring.filter(
     (die) =>
       die.genotype[locus] === locus.toLowerCase().repeat(2) &&
@@ -229,7 +247,8 @@ export function spotlightCount(
 export function meetsContract(
   id: ContractId,
   offspring: Offspring[],
-  spotlight: ExtraLocus,
+  spotlight?: ExtraLocus,
+  opening: CoreLocus[] = [],
 ): boolean {
   if (offspring.length !== DICE_PER_ROUND) return false;
   const count = (predicate: (monster: Offspring) => boolean): number =>
@@ -261,7 +280,7 @@ export function meetsContract(
         count((monster) => monster.phenotype.color === "green" && monster.phenotype.wings) >= 3
       );
     case "flightless-herd":
-      return count((monster) => !monster.phenotype.wings) === 5;
+      return count((monster) => monster.genotype.C === "cc") === 5;
     case "full-house":
       return frequency(phenotypes).join(",") === "2,3";
     case "monster-zoo":
@@ -272,9 +291,10 @@ export function meetsContract(
       return offspring.some(
         ({ genotype }) => genotype.A === "aa" && genotype.B === "bb" && genotype.C === "cc",
       );
-    case "crowned-greens":
+    case "opening-challenge":
       return (
-        count((monster) => monster.phenotype.color === "green" && monster.phenotype.horns) >= 3
+        opening.length === 2 &&
+        count((monster) => opening.every((locus) => openingMatch(locus, monster.genotype))) >= 3
       );
   }
 }
@@ -293,12 +313,14 @@ export function scoreContract(state: GameState, id: ContractId): GameState {
   if (!contract) throw new Error("Choose a contract on the scorecard.");
   const results: GameState["results"] = {
     ...state.results,
-    [id]: meetsContract(id, state.offspring, state.extras[0]!) ? "fulfilled" : "scratched",
+    [id]: meetsContract(id, state.offspring, state.extras[0], state.opening)
+      ? "fulfilled"
+      : "scratched",
   };
   const gameOver = Object.keys(results).length === ROUNDS_PER_GAME;
   return {
     ...state,
-    extras: gameOver ? [] : nextFeatures(state.extras, state.extras.length),
+    extras: gameOver ? [] : nextFeatures(state.extras),
     round: gameOver ? state.round : state.round + 1,
     rollNumber: 0,
     phase: gameOver ? "game-over" : "choose-pair",
@@ -308,8 +330,7 @@ export function scoreContract(state: GameState, id: ContractId): GameState {
   };
 }
 
-function nextFeatures(previous: ExtraLocus[], count: number): ExtraLocus[] {
+function nextFeatures(previous: ExtraLocus[]): ExtraLocus[] {
   const pool = EXTRA_LOCI.filter((locus) => !previous.includes(locus));
-  const draw = (): ExtraLocus => pool.splice(Math.floor(Math.random() * pool.length), 1)[0]!;
-  return Array.from({ length: count }, draw);
+  return [pool[Math.floor(Math.random() * pool.length)]!];
 }

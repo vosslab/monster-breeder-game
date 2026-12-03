@@ -12,14 +12,16 @@ contract to score.
 
 ## Your first challenge
 
-Breed three green monsters with horns. Compare each pair's chance of producing
+Breed three monsters matching both opening traits. Each game draws two distinct genes from body color, horns, wings, and coat. Compare each pair's chance of producing
 that combination, then roll five offspring. Hold the matches and reroll the
-others. Wings are optional for this contract. Collect 15 points when three match,
+others. Collect 15 points when three match,
 or move on for zero after the last roll. Round two opens the full scorecard.
 
 ## Read the dice
 
-Choose 5 to 8 genes before the first roll. Every round pairs the four core genes with a fresh draw from 22 extra traits. The first draw starts in the tutorial. The spotlight trait is the target for Spotlight Trio, Feature Sweep, and Green Specialists.
+Round one uses the two illustrated genes drawn for your opening challenge. Round two uses color, horns, and a randomly drawn spotlight trait.
+Round three adds wings, and round four adds coat. The remaining rounds use five genes,
+with a fresh spotlight each round for Spotlight Trio, Feature Sweep, and Green Specialists.
 All five offspring share that round’s gene set. Rerolling samples fresh alleles
 at those genes. Expressed features appear on the cards and count toward
 Full House and Monster Zoo.

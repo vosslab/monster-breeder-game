@@ -48,7 +48,7 @@ export function genome(
 }
 
 export type Genotype = Record<Locus, GeneGenotype>;
-export type RoundGenotype = Pick<Genotype, (typeof CORE_LOCI)[number]> & Partial<Genotype>;
+export type RoundGenotype = Partial<Genotype>;
 export type ExtraLocus = keyof typeof EXTRA_TRAITS;
 export type Phenotype = {
   color: "purple" | "green";
@@ -95,8 +95,8 @@ export function createPunnettBoard(
 export function phenotypeFor(genotype: RoundGenotype): Phenotype {
   return {
     color: genotype.A === "aa" ? "green" : "purple",
-    horns: genotype.B !== "bb",
-    wings: genotype.C !== "cc",
+    horns: genotype.B !== undefined && genotype.B !== "bb",
+    wings: genotype.C !== undefined && genotype.C !== "cc",
     bumpy: genotype.D === "dd",
   };
 }
@@ -105,10 +105,10 @@ export function sampleGenotype(
   left: Genotype,
   right: Genotype,
   random: () => number,
-  extras: readonly ExtraLocus[] = EXTRA_LOCI,
+  loci: readonly Locus[] = LOCI,
 ): RoundGenotype {
   const result = {} as RoundGenotype;
-  for (const locus of [...CORE_LOCI, ...extras]) {
+  for (const locus of loci) {
     const value = random();
     if (value < 0 || value >= 1)
       throw new Error("The random source must return a value from 0 up to 1.");

@@ -11,7 +11,7 @@ const { createNewGame, selectPair, rollUnheld, scoreContract, totalScore } =
 const { SAVE_VERSION, SAVE_KEY, clearGame, loadGame, saveGame } = await import("../src/save.ts");
 test("a valid versioned scorecard is restored", () => {
   clearGame();
-  const state = createNewGame();
+  const state = createNewGame(() => 0);
   assert.equal(saveGame(state), true);
   assert.deepEqual(loadGame(), { kind: "saved", game: { version: SAVE_VERSION, state } });
 });
@@ -26,7 +26,7 @@ test("invalid local state remains until reset", () => {
 
 test("impossible rounds and phenotype mismatches are rejected", () => {
   clearGame();
-  const state = createNewGame();
+  const state = createNewGame(() => 0);
   state.phase = "score";
   state.rollNumber = 3;
   state.selectedPairId = "all-mixed";
@@ -60,10 +60,16 @@ test("malformed JSON is invalid and storage reset is safe when unavailable", () 
 });
 
 test("saved contract outcomes use the catalog reward on reload", () => {
-  const rolled = rollUnheld(selectPair(createNewGame(), "green-horns"), () => 0.99);
-  const scored = scoreContract(rolled, "crowned-greens");
+  const rolled = rollUnheld(
+    selectPair(
+      createNewGame(() => 0),
+      "green-horns",
+    ),
+    () => 0.99,
+  );
+  const scored = scoreContract(rolled, "opening-challenge");
   saveGame(scored);
   const restored = loadGame().game.state;
-  assert.deepEqual(restored.results, { "crowned-greens": "fulfilled" });
+  assert.deepEqual(restored.results, { "opening-challenge": "fulfilled" });
   assert.equal(totalScore(restored), 15);
 });

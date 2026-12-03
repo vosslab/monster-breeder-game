@@ -3,7 +3,7 @@ import test from "node:test";
 import { genome } from "../src/genetics.ts";
 import {
   CONTRACTS,
-  GENE_COUNTS,
+  activeLoci,
   availablePairs,
   boardsForPair,
   createNewGame,
@@ -22,7 +22,10 @@ const sequence = (...values) => {
 };
 
 test("a round rolls five offspring and rerolls only released monsters", () => {
-  let state = selectPair(createNewGame(), "all-mixed");
+  let state = selectPair(
+    createNewGame(() => 0),
+    "all-mixed",
+  );
   state = rollUnheld(
     state,
     sequence(0, 0, 0, 0.99, 0.99, 0.99, 0.5, 0.5, 0.5, 0.25, 0.25, 0.25, 0.75, 0.75, 0.75),
@@ -36,7 +39,10 @@ test("a round rolls five offspring and rerolls only released monsters", () => {
 });
 
 test("parents can be compared until the first roll", () => {
-  let state = selectPair(createNewGame(), "all-mixed");
+  let state = selectPair(
+    createNewGame(() => 0),
+    "all-mixed",
+  );
   state = selectPair(state, "green-horns");
   assert.equal(state.selectedPairId, "green-horns");
   state = rollUnheld(state, () => 0);
@@ -45,7 +51,7 @@ test("parents can be compared until the first roll", () => {
 
 test("every round offers a cross with even odds for each recessive trait", () => {
   for (let round = 1; round <= ROUNDS_PER_GAME; round += 1) {
-    const pairs = availablePairs({ ...createNewGame(), round });
+    const pairs = availablePairs({ ...createNewGame(() => 0), round });
     assert.ok(
       pairs.some((pair) =>
         boardsForPair(pair.id).every(
@@ -96,35 +102,44 @@ test("each contract recognizes its distinct genetics pattern", () => {
     meetsContract("triple-recessive", [recessive, purple, purple, purple, purple]),
     true,
   );
-  assert.equal(meetsContract("crowned-greens", [green, green, green, purple, purple]), true);
+  assert.equal(
+    meetsContract("opening-challenge", [green, green, green, purple, purple], undefined, [
+      "A",
+      "B",
+    ]),
+    true,
+  );
 });
 
 test("a scorecard contract is consumed even when used as a scratch", () => {
-  let state = selectPair(createNewGame(), "all-mixed");
+  let state = selectPair(
+    createNewGame(() => 0),
+    "all-mixed",
+  );
   state = rollUnheld(state, () => 0);
   state = scoreContract(state, "triple-recessive");
-  assert.equal(new Set(state.extras).size, 2);
+  assert.equal(new Set(state.extras).size, 1);
   const next = rollUnheld(selectPair(state, "all-mixed"), () => 0);
-  assert.deepEqual(Object.keys(next.offspring[0].genotype), ["A", "B", "C", "D", ...state.extras]);
+  assert.deepEqual(Object.keys(next.offspring[0].genotype), ["A", "B", ...state.extras]);
   assert.equal(totalScore(state), 0);
   assert.deepEqual(state.results, { "triple-recessive": "scratched" });
   assert.throws(() => scoreContract(state, "triple-recessive"), /Roll before scoring/);
 });
 
-test("each round deals fresh traits at the chosen size through the final contract", () => {
-  for (const size of GENE_COUNTS) {
-    let state = createNewGame(size);
-    let previous = [];
-    for (const contract of CONTRACTS) {
-      assert.equal(new Set(state.extras).size, size - 4);
-      assert.ok(state.extras.every((locus) => !previous.includes(locus)));
-      previous = state.extras;
-      state = rollUnheld(selectPair(state, "recessive-hunt"), () => 0.99);
-      state = scoreContract(state, contract.id);
-    }
-    assert.equal(state.phase, "game-over");
-    for (const id of ["feature-trio", "feature-herd", "green-specialists"]) {
-      assert.equal(state.results[id], "fulfilled");
-    }
+test("rounds roll two, three, four, then five genes and refresh the spotlight", () => {
+  let state = createNewGame(() => 0);
+  let previous;
+  for (const contract of [...CONTRACTS].sort(
+    (a, b) => Number(b.id === "opening-challenge") - Number(a.id === "opening-challenge"),
+  )) {
+    const loci = activeLoci(state.round, state.extras, state.opening);
+    assert.equal(loci.length, Math.min(5, state.round + 1));
+    if (previous) assert.notEqual(previous, state.extras[0]);
+    previous = state.extras[0];
+    state = rollUnheld(selectPair(state, "recessive-hunt"), () => 0.99);
+    assert.deepEqual(Object.keys(state.offspring[0].genotype), loci);
+    if (state.round < 3) assert.equal(meetsContract("flightless-herd", state.offspring), false);
+    state = scoreContract(state, contract.id);
   }
+  assert.equal(state.phase, "game-over");
 });

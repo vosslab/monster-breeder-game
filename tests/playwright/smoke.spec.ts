@@ -1,22 +1,24 @@
 import { expect, test } from "@playwright/test";
 
 test("first challenge teaches holding and awards the matching contract", async ({ page }) => {
+  await page.addInitScript(() => {
+    Math.random = (): number => 0;
+  });
   await page.goto("/");
   await expect(
-    page.getByRole("heading", { name: "Breed 3 green monsters with horns" }),
+    page.getByRole("heading", { name: "Breed 3 monsters: green and horned" }),
   ).toBeVisible();
   await expect(page.getByRole("heading", { name: "Contract scorecard" })).toHaveCount(0);
-  await page.getByLabel("Genes per round").selectOption("5");
   await page.locator('[data-pair="green-horns"]').click();
   await page.getByText("Compare the Punnett squares").click();
-  await expect(page.locator("table")).toHaveCount(4);
+  await expect(page.locator("table")).toHaveCount(2);
   await page.evaluate(() => {
-    const values = [3, 0, 0, 3, 3, 3, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+    const values = [3, 0, 3, 0, 0, 0, 0, 0, 0, 0];
     let i = 0;
     Math.random = (): number => (values[i++ % values.length]! + 0.5) / 4;
   });
   await page.getByRole("button", { name: "Roll five offspring" }).click();
-  await expect(page.locator("[data-die]").first()).toContainText("bumpy");
+  await expect(page.locator("[data-die]").first()).toContainText("green, horned");
   await expect(page.getByText("2 of 3 matching")).toBeVisible();
   for (const index of [0, 1]) await page.locator("[data-die]").nth(index).click();
   await page.reload();
@@ -30,13 +32,19 @@ test("first challenge teaches holding and awards the matching contract", async (
   await page.getByRole("button", { name: "Collect 15 points" }).click();
   await expect(page.getByText("Round 2 of 13")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Contract scorecard" })).toBeVisible();
-  await expect(page.locator('[data-score="crowned-greens"]')).toHaveText("15 points");
+  await expect(page.locator('[data-score="opening-challenge"]')).toHaveText("15 points");
 });
 
 test("a missed challenge opens the scorecard on mobile in dark mode", async ({ page }) => {
+  await page.addInitScript(() => {
+    Math.random = (): number => 0.99;
+  });
   await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
   await page.goto("/");
+  await expect(
+    page.getByRole("heading", { name: "Breed 3 monsters: winged and bumpy" }),
+  ).toBeVisible();
   await page.evaluate(() => {
     Math.random = (): number => 0;
   });

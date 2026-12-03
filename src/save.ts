@@ -1,6 +1,7 @@
 import {
   CONTRACTS,
-  GENE_COUNTS,
+  activeLoci,
+  type CoreLocus,
   PAIRS,
   ROUNDS_PER_GAME,
   availablePairs,
@@ -19,7 +20,7 @@ import {
 } from "./genetics";
 
 export const SAVE_KEY = "monster-yahtzee.game";
-export const SAVE_VERSION = 2;
+export const SAVE_VERSION = 4;
 export type SavedGame = { version: typeof SAVE_VERSION; state: GameState };
 export type LoadResult =
   | { kind: "empty" }
@@ -35,11 +36,11 @@ function gene(value: unknown, locus: Locus): boolean {
     value === `${locus}${locus}` || value === `${locus}${lower}` || value === `${lower}${lower}`
   );
 }
-function genotype(value: unknown, extras: ExtraLocus[]): value is RoundGenotype {
+function genotype(value: unknown, loci: Locus[]): value is RoundGenotype {
   return (
     record(value) &&
-    Object.keys(value).length === CORE_LOCI.length + extras.length &&
-    [...CORE_LOCI, ...extras].every((locus) => gene(value[locus], locus))
+    Object.keys(value).length === loci.length &&
+    loci.every((locus) => gene(value[locus], locus))
   );
 }
 function phenotype(value: unknown): value is Phenotype {
@@ -59,10 +60,10 @@ function phase(value: unknown): value is Phase {
     value === "choose-pair" || value === "rolling" || value === "score" || value === "game-over"
   );
 }
-function child(value: unknown, extras: ExtraLocus[]): value is Offspring {
+function child(value: unknown, loci: Locus[]): value is Offspring {
   return (
     record(value) &&
-    genotype(value.genotype, extras) &&
+    genotype(value.genotype, loci) &&
     phenotype(value.phenotype) &&
     typeof value.held === "boolean" &&
     value.phenotype.color === phenotypeFor(value.genotype).color &&
@@ -120,13 +121,24 @@ function validState(value: unknown): value is GameState {
     !phase(value.phase) ||
     !validResults(value.results) ||
     !Array.isArray(value.offspring) ||
+    !Array.isArray(value.opening) ||
+    value.opening.length !== 2 ||
+    new Set(value.opening).size !== 2 ||
+    !value.opening.every((locus) => CORE_LOCI.includes(locus)) ||
     !Array.isArray(value.extras) ||
-    (value.phase === "game-over"
-      ? value.extras.length !== 0
-      : !GENE_COUNTS.some((count) => count === 4 + (value.extras as unknown[]).length)) ||
+    value.extras.length !== (value.round === 1 || value.phase === "game-over" ? 0 : 1) ||
     new Set(value.extras).size !== value.extras.length ||
     !value.extras.every((locus) => EXTRA_LOCI.includes(locus)) ||
-    !value.offspring.every((die) => child(die, value.extras as ExtraLocus[]))
+    !value.offspring.every((die) =>
+      child(
+        die,
+        activeLoci(
+          value.round as number,
+          value.extras as ExtraLocus[],
+          value.opening as CoreLocus[],
+        ),
+      ),
+    )
   )
     return false;
   if (value.selectedPairId !== undefined && !PAIRS.some((pair) => pair.id === value.selectedPairId))

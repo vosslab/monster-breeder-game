@@ -7,12 +7,14 @@ try {
     viewport: { width: 1280, height: 960 },
     reducedMotion: "reduce",
   });
+  await page.addInitScript(() => {
+    Math.random = () => 0;
+  });
   await page.goto("http://localhost:8123");
-  await page.getByLabel("Genes per round").selectOption("5");
   await page.locator("[data-pair]").nth(1).click();
   // Fix the first roll so every capture shows the same Green Trio decision.
   await page.evaluate(() => {
-    const cells = [3, 1, 2, 3, 3, 0, 2, 3, 0, 0, 1, 1, 1, 0, 0, 3, 2, 3, 0, 3, 0, 3, 2, 3, 0];
+    const cells = [3, 0, 0, 0, 0, 0, 3, 0, 0, 0];
     let draw = 0;
     Math.random = () => (cells[draw++ % cells.length] + 0.5) / 4;
   });

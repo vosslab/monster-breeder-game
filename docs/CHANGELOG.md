@@ -2,6 +2,14 @@
 
 ### Additions and New Features
 
+- Raised Full House to 65 points to account for its difficulty on diverse crosses. Flightless Herd remains 50 points.
+
+- Draw the opening challenge from six illustrated two-gene combinations and calculate the goal and breeding odds from that draw.
+
+- Sort contracts by point value on the live and final scorecards.
+
+- Introduce genes over rounds in a 2, 3, 4, 5 progression, then refresh the fifth trait.
+
 - Choose 5-8 genes per round. Draw featured traits from the first challenge onward and play three additional spotlight contracts.
 
 - Store contract outcomes once and derive points from the current contract catalog. Start fresh with a single prototype save format.
