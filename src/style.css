@@ -396,11 +396,15 @@ h1 span {
   text-align: right;
   font-size: 0.85rem;
 }
-.appearance select {
-  margin-inline-start: 0.25rem;
-  padding: 0.2rem;
-  font: inherit;
-}
+.appearance { display: flex; justify-content: flex-end; align-items: center; gap: .5rem; }
+.appearance button, #reset-confirmation button { background: transparent; color: inherit; padding: .5rem .75rem; }
+.appearance button:hover, #reset-confirmation button:hover { background: light-dark(#e9dcff, #4b365f); }
+#theme { display: grid; place-items: center; min-width: 44px; min-height: 44px; }
+#theme .sun, #theme.show-sun .moon { display: none; }
+#theme.show-sun .sun { display: inline; }
+#reset-confirmation { max-width: min(24rem, 90vw); border: 1px solid; border-radius: 1rem; padding: 1.5rem; }
+#reset-confirmation::backdrop { background: rgb(20 13 30 / .62); }
+#reset-confirmation #confirm-reset { background: light-dark(#6f3684, #dac0ee); color: light-dark(white, #2d193b); }
 
 .guide { max-width: 64rem; margin: 1.25rem auto; overflow: hidden; }
 .goal { display: flex; align-items: center; gap: 1rem; padding: 1.2rem; }

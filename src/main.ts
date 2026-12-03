@@ -23,20 +23,40 @@ import {
 import { clearGame, loadGame, saveGame } from "./save";
 
 const theme = document.querySelector("#theme");
-if (theme instanceof HTMLSelectElement) {
+if (theme instanceof HTMLButtonElement) {
   const root = document.documentElement;
-  theme.value = root.style.colorScheme || "system";
-  theme.addEventListener("change", () => {
-    const choice = theme.value;
-    const scheme = choice === "light" || choice === "dark" ? choice : "";
+  const system = matchMedia("(prefers-color-scheme: dark)");
+  const isDark = (): boolean =>
+    root.style.colorScheme === "dark" || (!root.style.colorScheme && system.matches);
+  const syncThemeButton = (): void => {
+    const label = isDark() ? "Switch to light mode" : "Switch to dark mode";
+    theme.title = label;
+    theme.setAttribute("aria-label", label);
+    theme.classList.toggle("show-sun", isDark());
+  };
+  syncThemeButton();
+  system.addEventListener("change", syncThemeButton);
+  theme.addEventListener("click", () => {
+    const scheme = isDark() ? "light" : "dark";
     root.style.colorScheme = scheme;
+    syncThemeButton();
     try {
-      if (scheme) localStorage.setItem("monster-yahtzee-theme", scheme);
-      else localStorage.removeItem("monster-yahtzee-theme");
+      localStorage.setItem("monster-yahtzee-theme", scheme);
     } catch {
       // Keep the selected appearance for this session.
     }
   });
+}
+
+const resetDialog = document.querySelector("#reset-confirmation");
+if (resetDialog instanceof HTMLDialogElement) {
+  document.querySelector("#reset-game")?.addEventListener("click", () => resetDialog.showModal());
+  document.querySelector("#confirm-reset")?.addEventListener("click", restartGame);
+}
+
+function restartGame(): void {
+  clearGame();
+  apply(createNewGame(), "A fresh scorecard is waiting.");
 }
 
 const loaded = loadGame();
@@ -213,10 +233,7 @@ function bind(root: HTMLElement): void {
       );
     }),
   );
-  root.querySelector<HTMLButtonElement>("[data-restart]")?.addEventListener("click", () => {
-    clearGame();
-    apply(createNewGame(), "A fresh scorecard is waiting.");
-  });
+  root.querySelector<HTMLButtonElement>("[data-restart]")?.addEventListener("click", restartGame);
 }
 
 function matchesChallenge(die: Offspring): boolean {

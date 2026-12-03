@@ -23,6 +23,8 @@
 - Show held Crowned Greens in a three-place nest and preview the probability of finishing
   with the next reroll.
 
+- Added an always-available game reset with confirmation and a sun/moon theme button.
+
 ### Developer Tests and Notes
 
 - Added genetics, game-rule, persistence, and browser coverage for holding,

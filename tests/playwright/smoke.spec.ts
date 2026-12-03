@@ -50,21 +50,23 @@ test("a missed challenge opens the scorecard on mobile in dark mode", async ({ p
 test("theme follows the system and remembers a player override", async ({ page }) => {
   await page.emulateMedia({ colorScheme: "dark" });
   await page.goto("/");
-  const theme = page.getByLabel("Theme", { exact: true });
-  const root = page.locator("html");
-  const dark = "rgb(32, 27, 41)";
-  const light = "rgb(248, 242, 231)";
-  await expect(root).toHaveCSS("background-color", dark);
-  await theme.selectOption("light");
-  await expect(root).toHaveCSS("background-color", light);
+  await page.getByRole("button", { name: "Switch to light mode" }).click();
   await page.reload();
-  await expect(theme).toHaveValue("light");
-  await expect(root).toHaveCSS("background-color", light);
-  await page.emulateMedia({ colorScheme: "light" });
-  await theme.selectOption("dark");
-  await expect(root).toHaveCSS("background-color", dark);
-  await theme.selectOption("system");
-  await expect(root).toHaveCSS("background-color", light);
-  await page.emulateMedia({ colorScheme: "dark" });
-  await expect(root).toHaveCSS("background-color", dark);
+  await expect(page.locator("html")).toHaveCSS("background-color", "rgb(248, 242, 231)");
+  await page.getByRole("button", { name: "Switch to dark mode" }).click();
+  await expect(page.locator("html")).toHaveCSS("background-color", "rgb(32, 27, 41)");
+});
+
+test("reset can be canceled and clears the saved game on confirmation", async ({ page }) => {
+  await page.goto("/");
+  await page.locator("[data-pair]").first().click();
+  await page.locator("[data-roll]").click();
+  await page.getByRole("button", { name: "Reset game" }).click();
+  await page.getByRole("button", { name: "Keep playing" }).click();
+  await expect(page.locator("[data-die]")).toHaveCount(5);
+  await page.getByRole("button", { name: "Reset game" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Reset game" }).click();
+  await page.reload();
+  await expect(page.locator("[data-die]")).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Choose parents" })).toBeVisible();
 });
