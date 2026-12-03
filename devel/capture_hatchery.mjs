@@ -251,7 +251,7 @@ try {
   });
   // The third round draws Glow, Frost, Coat, and Build in this order.
   const draws = contracts
-    ? [0, 0, 0, 0, 0, 14.5 / 16, 8.5 / 15, 5.5 / 14, 6.5 / 13]
+    ? [0, 0, 0, 0, 0, 13.5 / 15, 7.5 / 14, 4.5 / 13, 5.5 / 12]
     : [0, 0, 0, 0.99, 0, 0.99, 0, 0.99, 0.99, 0, 0.99, 0];
   await page.addInitScript((deal) => {
     let index = 0;

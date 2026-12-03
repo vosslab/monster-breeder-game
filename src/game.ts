@@ -204,20 +204,20 @@ export function roundContracts(state: GameState, round = getRound(state)): reado
 }
 
 function parentGenotype(profile: PairId, side: "left" | "right", focused: Locus): Genotype {
-  const genotype = Object.fromEntries(
+  return Object.fromEntries(
     LOCI.map((locus) => {
-      const [dominant] = TRAIT_CATALOG[locus].alleles;
-      const recessive = TRAIT_CATALOG[locus].alleles[TRAIT_CATALOG[locus].alleles.length - 1]!;
+      const alleles = TRAIT_CATALOG[locus].alleles;
+      const [dominant, second] = alleles;
+      const recessive = alleles[alleles.length - 1]!;
       if (profile === "focused" && locus === focused)
         return [locus, side === "left" ? [dominant, recessive] : [recessive, recessive]];
       if (profile === "focused") return [locus, [dominant, dominant]];
       if (profile === "recessive" && side === "right") return [locus, [recessive, recessive]];
+      if (profile === "mixed" && side === "left" && alleles.length === 3)
+        return [locus, [second, recessive]];
       return [locus, [dominant, recessive]];
     }),
   ) as unknown as Genotype;
-  if (profile === "mixed") genotype.T = side === "left" ? ["w", "g"] : ["T", "g"];
-  if (profile === "recessive") genotype.T = side === "left" ? ["T", "g"] : ["g", "g"];
-  return genotype;
 }
 
 export function availablePairs(state: GameState): readonly Pair[] {

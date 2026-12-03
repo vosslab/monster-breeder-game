@@ -13,42 +13,28 @@ const PORTRAIT_CLASSES = new Set([
   "monster monster-hatching",
 ]);
 
-type VisibleTrait = keyof Phenotype;
-
-const OVERLAYS: readonly [VisibleTrait, string, string][] = [
-  ["D", "bumpy", "bumps"],
-  ["E", "crooked-limbs", "trait-E"],
-  ["F", "fuzzy", "trait-F"],
-  ["H", "hefty", "trait-H"],
-  ["L", "leafy", "trait-L"],
-  ["N", "wide-eyes", "trait-N"],
-  ["Q", "quacking", "trait-Q"],
-  ["S", "spicy", "trait-S"],
-  ["Y", "pungent", "trait-Y"],
-];
-
 type SpriteCrop = readonly [symbol: string, viewBox: string];
 const TRAIT_ICON_ART: Record<Exclude<Locus, "A">, SpriteCrop> = {
   B: ["left-horn", "15 -1 49 51"],
   C: ["left-wing", "-4 26 53 77"],
   D: ["bumps", "32 86 65 26"],
-  E: ["trait-E", "0 72 46 56"],
   F: ["fleece-tuft", "0 0 24 24"],
-  T: ["finish-gooey", "5 75 65 48"],
+  T: ["finish-gooey", "16 86 50 41"],
   H: ["boxing-glove", "-4 46 57 62"],
   I: ["ice-cube-icon", "0 0 24 24"],
   L: ["trait-L", "12 69 109 46"],
   N: ["trait-N", "15 19 96 65"],
   P: ["trait-P", "32 0 60 44"],
-  Q: ["trait-Q", "32 51 81 39"],
-  S: ["trait-S", "65 3 57 123"],
-  X: ["trait-X", "81 69 37 40"],
+  Q: ["trait-Q", "33 58 93 46"],
+  S: ["trait-S", "82 31 46 94"],
+  X: ["trait-X", "93 6 35 37"],
   Y: ["trait-Y", "0 15 62 98"],
 };
 const OTHER_ICON_ART: Partial<Record<Outcome, SpriteCrop>> = {
-  waxy: ["finish-waxy", "89 19 40 62"],
+  "standard-build": ["straight-arm", "0 0 24 24"],
+  "crooked-limbs": ["trait-E", "0 72 46 56"],
+  waxy: ["trait-T-waxy", "43 0 40 40"],
   "regular-eyes": ["face", "32 35 59 34"],
-  "straight-limbs": ["straight-arm", "0 0 24 24"],
 };
 const ABSENT_FEATURES = new Set<Outcome>([
   "hornless",
@@ -56,7 +42,6 @@ const ABSENT_FEATURES = new Set<Outcome>([
   "smooth",
   "bare",
   "plain",
-  "light",
   "unfrosted",
   "unmarked",
   "unprickly",
@@ -97,19 +82,45 @@ function safeClassName(className: string): string {
  */
 export function portrait(phenotype: Partial<Phenotype>, className = "monster"): string {
   const color = phenotype.A === "green" ? "green" : phenotype.A === "purple" ? "purple" : "neutral";
-  const horns = phenotype.B === "horned" ? use("horns") : "";
-  const wings = phenotype.C === "winged" ? use("wings") : "";
-  const prickles =
-    phenotype.P === "prickly" ? use(color === "neutral" ? "trait-P" : `trait-P-${color}`) : "";
   const finish = phenotype.T === "waxy" ? "waxy" : phenotype.T === "gooey" ? "gooey" : "";
-  const overlays = OVERLAYS.filter(([locus, value]) => phenotype[locus] === value)
-    .map(([, , symbol]) => use(symbol))
-    .join("");
-  const glowAura = phenotype.X === "yellow-glow" ? use("glow-aura") : "";
-  const glowMarks = phenotype.X === "yellow-glow" ? use("trait-X") : "";
-  const frost = phenotype.I === "frosted" ? use("trait-I") : "";
+  const icy = phenotype.I === "frosted";
+  const pungent = phenotype.Y === "pungent";
+  const spicy = phenotype.S === "spicy";
+  const leafy = phenotype.L === "leafy";
+  const prickly = phenotype.P === "prickly";
+  const crooked = phenotype.H === "crooked-limbs";
+  const glow = phenotype.X === "yellow-glow";
 
-  return `<svg class="${safeClassName(className)}" viewBox="0 0 128 128" aria-hidden="true" focusable="false">${glowAura}${wings}${prickles}${horns}${use(`body-${color}`)}${finish ? use(`trait-T-${finish}`) : ""}${overlays}${glowMarks}${frost}${finish ? use(`finish-${finish}`) : ""}</svg>`;
+  const creature = [
+    phenotype.C === "winged" ? use("wings") : "",
+    pungent && !icy ? use("trait-Y") : "",
+    prickly ? use(color === "neutral" ? "trait-P" : `trait-P-${color}`) : "",
+    phenotype.B === "horned" ? use("horns") : "",
+    crooked ? use("crooked-arm-roots") : "",
+    use(`body-${color}`),
+    phenotype.D === "bumpy" ? use("bumps") : "",
+    phenotype.F === "fuzzy" ? use("trait-F") : "",
+    leafy ? use("trait-L") : "",
+    finish ? use(`trait-T-${finish}`) : "",
+    leafy ? use(finish || prickly ? "leafy-shoulders" : "leafy-shoots") : "",
+    finish === "gooey" ? use("finish-gooey") : "",
+    spicy && !icy ? use("trait-S") : "",
+    crooked ? use("trait-E") : "",
+    phenotype.H === "hefty" ? use("trait-H") : "",
+    phenotype.N === "wide-eyes" ? use("trait-N") : "",
+    phenotype.Q === "quacking" ? use("trait-Q") : "",
+  ].join("");
+  const scene = icy
+    ? [
+        use("icy-back"),
+        `<g transform="translate(8 12) scale(.83)">${creature}</g>`,
+        use("trait-I"),
+        pungent ? use("pungent-outside") : "",
+        spicy ? use("spicy-outside") : "",
+      ].join("")
+    : creature;
+
+  return `<svg class="${safeClassName(className)}" viewBox="0 0 128 128" aria-hidden="true" focusable="false">${glow ? use("glow-aura") : ""}${scene}${glow ? use("trait-X") : ""}</svg>`;
 }
 
 function examplePortrait(loci: readonly Locus[], alternateTraits: readonly number[] = []): string {

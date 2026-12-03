@@ -133,6 +133,23 @@ test("reports earlier versions as outdated and writes one approved snapshot", (c
   assert.equal(setItem.mock.calls.length, 1);
 });
 
+test("restores compatible version 8 saves and preserves the original snapshot", () => {
+  resetStorage();
+  const legacyKey = "monster-yahtzee.game";
+  const state = rolledGame();
+  values.set(legacyKey, JSON.stringify({ version: 8, state }));
+  assert.deepEqual(loadGame(), { kind: "saved", game: { version: SAVE_VERSION, state } });
+  assert.equal(values.has(SAVE_KEY), false);
+
+  const roundLoci = [...state.roundLoci.slice(0, 3), ["A", "B", "C", "D", "E"]];
+  const incompatible = JSON.stringify({ version: 8, state: { ...state, roundLoci } });
+  values.set(legacyKey, incompatible);
+  assert.deepEqual(loadGame(), { kind: "outdated" });
+  assert.equal(saveGame(state), true);
+  assert.equal(values.get(legacyKey), incompatible);
+  assert.deepEqual(loadGame(), { kind: "saved", game: { version: SAVE_VERSION, state } });
+});
+
 test("keeps the prior snapshot when browser storage denies a write", (context) => {
   resetStorage();
   const state = game.createNewGame(() => 0);

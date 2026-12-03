@@ -71,7 +71,7 @@ test("each offered pair gives the opening families a live breeding route", () =>
           [first, second],
           ["A", "B", "C"],
           ["A", "B", "C", "D"],
-          ["A", "B", "C", "D", "E"],
+          ["A", "B", "C", "D", "F"],
         ],
       };
       const opening = openingTargets(state);
@@ -108,12 +108,27 @@ test("Quacky and Icy coexist when both equal families are selected", () => {
     ["I", "Q"],
     ["A", "B", "C"],
     ["A", "B", "C", "D"],
-    ["A", "B", "C", "D", "E"],
+    ["A", "B", "C", "D", "F"],
   ];
   const state = selectPair({ ...createNewGame(low), roundLoci }, "recessive");
   const hatched = rollUnheld(state, () => 0.99);
   const phenotype = phenotypeFor(hatched.turn.offspring[0].genotype);
   assert.deepEqual(phenotype, { I: "frosted", Q: "quacking" });
+});
+
+test("Mixed parents hatch three exclusive build outcomes alongside other traits", () => {
+  const initial = createNewGame(low);
+  const roundLoci = [["H", "F"], ...initial.roundLoci.slice(1)];
+  const state = selectPair({ ...initial, roundLoci }, "mixed");
+  const hatched = rollUnheld(state, draws(0, 0.99, 0.3, 0.99, 0.99, 0.99));
+  assert.deepEqual(
+    hatched.turn.offspring.slice(0, 3).map(({ genotype }) => phenotypeFor(genotype)),
+    [
+      { F: "fuzzy", H: "standard-build" },
+      { F: "fuzzy", H: "crooked-limbs" },
+      { F: "fuzzy", H: "hefty" },
+    ],
+  );
 });
 
 test("a completed Full House can cash out while the opening target remains incomplete", () => {

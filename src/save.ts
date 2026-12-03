@@ -11,8 +11,10 @@ import {
 } from "./game";
 import { createPunnettBoard, isRoundGenotype, LOCI } from "./genetics";
 
-export const SAVE_KEY = "monster-yahtzee.game";
-export const SAVE_VERSION = 8;
+export const SAVE_VERSION = 9;
+const LEGACY_SAVE_KEY = "monster-yahtzee.game";
+const LEGACY_SAVE_VERSION = 8;
+export const SAVE_KEY = `${LEGACY_SAVE_KEY}.v${SAVE_VERSION}`;
 
 export type SavedGame = { version: typeof SAVE_VERSION; state: GameState };
 export type LoadResult =
@@ -142,15 +144,17 @@ function parsedLoad(raw: string): LoadResult {
     saved.version < 0
   )
     return { kind: "invalid" };
-  if (saved.version !== SAVE_VERSION) return { kind: "outdated" };
-  if (!hasKeys(saved, ["version", "state"]) || !validState(saved.state)) return { kind: "invalid" };
-  return { kind: "saved", game: saved as SavedGame };
+  if (saved.version !== SAVE_VERSION && saved.version !== LEGACY_SAVE_VERSION)
+    return { kind: "outdated" };
+  if (!hasKeys(saved, ["version", "state"]) || !validState(saved.state))
+    return { kind: saved.version === SAVE_VERSION ? "invalid" : "outdated" };
+  return { kind: "saved", game: { version: SAVE_VERSION, state: saved.state } };
 }
 
 export function loadGame(): LoadResult {
   let raw: string | null;
   try {
-    raw = localStorage.getItem(SAVE_KEY);
+    raw = localStorage.getItem(SAVE_KEY) ?? localStorage.getItem(LEGACY_SAVE_KEY);
   } catch {
     return { kind: "unavailable" };
   }

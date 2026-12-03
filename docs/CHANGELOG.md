@@ -2,6 +2,22 @@
 
 ### Additions and New Features
 
+- Give Quacky an open duck bill with a broad, rounded tip.
+
+- Separate overlapping traits in monster portraits. Move Pungent behind the
+  face and limbs, fit hatchlings inside a clearer ice enclosure, and give
+  fleece, bumps, leaves, drips, and fire their own space.
+
+- Color Gooey slime bubblegum pink and Pungent clouds muted ochre so both stand
+  apart from green Leafy markings.
+
+- Make Standard, Crooked limbs, and Hefty exclusive outcomes of the Build gene.
+  Resume compatible version 8 games and preserve earlier browser snapshots.
+
+- Separate Prickly spikes from the wing tips, enlarge the Glow halo, and restore
+  the solid candle cap, fleece, and slime. Strengthen the ice edges while keeping
+  the face visible through the front.
+
 - Give Prickly monsters sharper spikes in a darker shade of their body color.
 
 - Widen the desktop scorecard into two columns after the final hatch so all
@@ -77,6 +93,17 @@
   scorecard capture script, which depended on retired die controls.
 
 ### Developer Tests and Notes
+
+- Audit the phenotype matrix for overlapping artwork and recommended paint order.
+
+- Add a separate phenotype matrix with alternate outcomes on both axes and one
+  dominant baseline reference column. Link both reference sheets from the README.
+
+- Link directly to the phenotype atlas from the top of the README.
+
+- Arrange the phenotype atlas as a 16-by-16 matrix for comparing traits across
+  body colors, horns, wings, and skin textures. Refresh the README lineup and
+  scorecard close-up.
 
 - Refresh the README gameplay captures for inline trait icons and add a
   scorecard close-up. Reproduce it with `node devel/capture_hatchery.mjs --contracts`.

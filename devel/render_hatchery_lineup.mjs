@@ -69,7 +69,7 @@ async function servedPage(bundle, sprite, font) {
 <script type="module">
   import { portrait } from "/lineup.js";
   const specimens = [
-    { name: "Gooey spark", note: "gooey · spicy · crooked", style: "warm", traits: { A: "green", B: "horned", E: "crooked-limbs", S: "spicy", T: "gooey" } },
+    { name: "Gooey spark", note: "gooey · spicy · crooked", style: "warm", traits: { A: "green", B: "horned", H: "crooked-limbs", S: "spicy", T: "gooey" } },
     { name: "Frosty quack", note: "quacky · icy · glowing", style: "hero", traits: { A: "purple", C: "winged", I: "frosted", Q: "quacking", X: "yellow-glow" } },
     { name: "Garden guard", note: "fuzzy · leafy · prickly", style: "forest", traits: { A: "green", F: "fuzzy", L: "leafy", N: "wide-eyes", P: "prickly" } },
     { name: "Bumpy buddy", note: "hefty · pungent · waxy", style: "violet", traits: { A: "purple", D: "bumpy", H: "hefty", T: "waxy", Y: "pungent" } },

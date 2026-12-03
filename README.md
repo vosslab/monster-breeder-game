@@ -5,7 +5,9 @@ every hold matters, and a perfectly timed reroll can turn a weird little clutch 
 
 **[Play the published game](https://vosslab.github.io/monster-breeder-game/)**
 
-[Hatch your first clutch](#your-first-clutch) | [Meet the monsters](#meet-the-monsters)
+[Hatch your first clutch](#your-first-clutch) | [Meet the monsters](#meet-the-monsters) |
+[View the phenotype atlas (WebP)](docs/screenshots/monster-contact-sheet.webp) |
+[View the phenotype matrix (WebP)](docs/screenshots/phenotype-matrix.webp)
 
 ## From parents to hatchlings
 
@@ -39,8 +41,8 @@ Full House earns 65 points.
 [See an active turn](docs/screenshots/held_roll.webp) | [Replay the example](docs/screenshots/hold_and_hatch_demo.webp) | [See the scored Full House](docs/screenshots/scored_full_house.webp)
 
 Each round deals a shared roster of two, three, four, then five trait families from the same
-16-family catalog. Every family is equally eligible. That means compatible outcomes such as Quacky
-and Icy can land on one monster, while Finish always chooses exactly one of plain, waxy, or gooey.
+15-family catalog. Every family is equally eligible. Quacky and Icy can land on one
+monster. Each monster expresses one Finish and one Build outcome when those families are tested.
 
 Choose the parent pair that makes the next score plausible.
 
@@ -65,10 +67,17 @@ to keep the same browser save between previews.
 
 ## Meet the monsters
 
-The [illustrated lineup](docs/screenshots/hatchery_lineup.webp), in-game cards, and
-[phenotype atlas](docs/screenshots/monster-contact-sheet.webp) share the editable
-[src/monsters.svg](src/monsters.svg) artwork. The atlas displays individual outcomes and sample
-clutches. Regenerate it after changing art or portrait composition.
+The [illustrated lineup](docs/screenshots/hatchery_lineup.webp), in-game cards, and both
+reference sheets share the editable [src/monsters.svg](src/monsters.svg) artwork.
+
+- The [phenotype atlas](docs/screenshots/monster-contact-sheet.webp) shows traits across all
+  16 combinations of body color, horns, wings, and skin texture.
+- The [phenotype matrix](docs/screenshots/phenotype-matrix.webp) puts the 17 alternate
+  outcomes on both axes. The dominant baseline appears once at the top of the reference
+  column, which shows each row trait alone. Find the Pungent row and the Fuzzy column
+  to see both traits on one monster. Dashes mark incompatible pairs.
+
+Regenerate both sheets after changing the artwork.
 
 ```sh
 node devel/render_phenotype_atlas.mjs
@@ -101,10 +110,9 @@ Compatible traits combine on the same monster.
 | B | Horns | Horned, hornless |
 | C | Wings | Winged, wingless |
 | D | Skin texture | Smooth, bumpy |
-| E | Limbs | Straight limbs, crooked limbs |
 | F | Coat | Bare, fuzzy |
 | T | Finish | Plain, waxy, gooey |
-| H | Build | Light, hefty |
+| H | Build | Standard, crooked limbs, hefty |
 | I | Frost | Unfrosted, icy |
 | L | Markings | Unmarked, leafy |
 | N | Eyes | Regular eyes, wide eyes |
@@ -115,6 +123,8 @@ Compatible traits combine on the same monster.
 | Y | Odor | Unscented, pungent |
 
 For Finish, plain (`T`) is dominant to waxy (`w`), and waxy is dominant to gooey (`g`).
+For Build, standard (`H`) is dominant to crooked limbs (`e`), and crooked limbs are dominant
+to hefty (`h`).
 The other families use one dominant and one recessive visible outcome.
 
 ### Scorecard
@@ -132,8 +142,9 @@ compare every active family in that clutch.
 | 4 | One herd, Monster Zoo, and Identical Quintuplets |
 
 You get up to three hatches per turn. Holding every hatchling disables reroll until you release one.
-Browser saves preserve the pre-dealt family roster and an in-progress version 8 scorecard. Earlier
-prototype saves start a new game because they cannot represent the round roster.
+Browser saves preserve the pre-dealt family roster and an in-progress version 9 scorecard.
+Version 8 saves that fit the current trait rules can resume. Incompatible saves start a fresh
+game, with the older snapshot kept in browser storage.
 
 </details>
 

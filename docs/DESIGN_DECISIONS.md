@@ -25,18 +25,19 @@ phenotype and treats unselected families as absent.
 
 **Owner.** `src/genetics.ts`, `src/game.ts`, and `src/save.ts`.
 
-### Finish-family dominance
+### Finish and Build dominance
 
-**Decision.** Plain, waxy, and gooey are the three outcomes of one finish
-family with the dominance order plain, waxy, then gooey.
+**Decision.** Finish outcomes follow the dominance order plain, waxy, then
+gooey. Build outcomes follow the order standard, crooked limbs, then hefty.
 
-**Why.** Waxy and gooey describe incompatible surfaces and need one genetic
-source instead of conflicting overlays.
+**Why.** Waxy and gooey depict incompatible surfaces. Crooked limbs and hefty
+depict competing limb shapes. One gene per family lets inheritance choose which
+artwork to show.
 
-**Consequence.** A hatchling expresses exactly one finish outcome while other
-families remain compatible.
+**Consequence.** A hatchling expresses one finish or build outcome per selected
+family. Mixed parents can produce all three outcomes in each family.
 
-**Owner.** `src/genetics.ts`.
+**Owner.** `src/genetics.ts` and `src/game.ts`.
 
 ### Shared portrait renderer
 
@@ -66,14 +67,15 @@ scorecard distinguishes scoreable, waiting, and scratchable rows.
 
 ### Pre-production save cutover
 
-**Decision.** Version 8 saves store the four round-family deals, partial
-offspring genotypes, and turn state. Older prototype saves begin a fresh game.
+**Decision.** Version 9 saves store the four round-family deals, partial
+offspring genotypes, and turn state. Version 8 saves resume if they pass the
+current validation.
 
-**Why.** Earlier shapes cannot reconstruct which equal-family roster the player
-was using.
+**Why.** The Limbs and Build merge changes how some older rosters and offspring
+genotypes are interpreted.
 
-**Consequence.** The browser announces the restart and keeps play available
-when local storage is unavailable.
+**Consequence.** Version 9 writes to a separate storage key to preserve older
+snapshots. The browser announces a fresh game when a snapshot is incompatible.
 
 **Owner.** `src/save.ts`.
 
