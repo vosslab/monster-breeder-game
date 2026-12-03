@@ -83,30 +83,6 @@ if (loaded.kind === "empty") save();
 let newDieIndexes = new Set<number>();
 let focusTarget: string | undefined;
 
-const traitMarks = {
-  E: "🌀",
-  F: "🧶",
-  G: "💧",
-  H: "💪",
-  I: "❄️",
-  J: "⚡",
-  K: "🌙",
-  L: "🍃",
-  M: "🫧",
-  N: "👀",
-  O: "🌱",
-  P: "🌵",
-  Q: "🎵",
-  R: "🍂",
-  S: "🌶️",
-  T: "〰️",
-  U: "🎨",
-  V: "🐚",
-  W: "🍯",
-  X: "✨",
-  Y: "💨",
-  Z: "💫",
-} satisfies Record<keyof typeof EXTRA_TRAITS, string>;
 function phenotypeIcon(die: Offspring): string {
   const active = coreForRound(state.round, state.opening);
   const body = active.includes("A") ? die.phenotype.color : "purple";
@@ -114,12 +90,16 @@ function phenotypeIcon(die: Offspring): string {
   const wings = active.includes("C") && die.phenotype.wings ? "-wings" : "";
   const marks = state.extras
     .filter((locus) => die.genotype[locus] === locus.toLowerCase().repeat(2))
-    .map(
-      (locus, index) =>
-        `<text x="${14 + index * 29}" y="122" font-size="21" text-anchor="middle">${traitMarks[locus]}</text>`,
-    )
+    .map((locus) => `<use href="monsters.svg#trait-${locus}"></use>`)
     .join("");
-  return `<svg class="monster" viewBox="0 0 128 128" aria-hidden="true"><use href="monsters.svg#${body}${horns}${wings}"></use>${active.includes("D") && die.phenotype.bumpy ? '<use href="monsters.svg#bumps"></use>' : ""}${marks}</svg>`;
+  const slender = state.extras.includes("O") && die.genotype.O === "oo";
+  const frozen = state.extras.includes("I") && die.genotype.I === "ii";
+  const bodyTransform = frozen
+    ? "translate(13 22) scale(.78)"
+    : slender
+      ? "translate(18 0) scale(.72 1)"
+      : "";
+  return `<svg class="monster" viewBox="0 0 128 128" aria-hidden="true"><g${bodyTransform ? ` transform="${bodyTransform}"` : ""}><use href="monsters.svg#${body}${horns}${wings}"></use>${active.includes("D") && die.phenotype.bumpy ? '<use href="monsters.svg#bumps"></use>' : ""}${frozen ? "" : marks}</g>${frozen ? marks : ""}</svg>`;
 }
 
 function monsterIcon(genotype: Genotype): string {

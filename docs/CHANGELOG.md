@@ -2,6 +2,10 @@
 
 ### Additions and New Features
 
+- Enclose frosted hatchlings in a translucent ice cube sized around their horns and wings.
+
+- Draw all 22 spotlight traits directly on the hatchling and enlarge the bumpy coat scales.
+
 - Group contracts into four gene-level scorecards. Finish one contract per turn and advance only when the round card is filled.
 
 - Score Identical Quintuplets when all five offspring share their whole phenotype.
