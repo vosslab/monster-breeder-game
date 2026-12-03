@@ -105,17 +105,34 @@ function persist(): void {
   saveNotice = saveGame(state) ? "" : "This browser cannot save progress.";
 }
 
-function roundGenotype(genotype: Genotype): RoundGenotype {
-  return Object.fromEntries(
-    activeLoci(state).map((locus) => [locus, genotype[locus]]),
+function parentMarkup(
+  genotype: Genotype,
+  loci: readonly Locus[],
+  pairId: Pair["id"],
+  side: "left" | "right",
+): string {
+  const displayed = Object.fromEntries(
+    loci.map((locus) => [locus, genotype[locus]]),
   ) as RoundGenotype;
+  const alleles = loci
+    .map(
+      (locus) =>
+        `<span><span class="sr-only">${TRAIT_CATALOG[locus].label} </span>${allelePairLabel(genotype[locus])}</span>`,
+    )
+    .join(" ");
+  return `<span>${portrait(phenotypeFor(displayed))}
+    <span id="genotype-${pairId}-${side}" class="parent-genotype">
+      <span class="sr-only">${side === "left" ? "Left" : "Right"} parent genotype.</span>
+      ${alleles}
+    </span>
+  </span>`;
 }
 
 function pairMarkup(pair: Pair): string {
   const [name] = profiles[pair.id];
   return `<label class="pair">
-    <input data-pair="${pair.id}" type="radio" name="parent-pair" value="${pair.id}" aria-labelledby="pair-${pair.id}" aria-describedby="odds-${pair.id}">
-    <span class="pair-monsters" aria-hidden="true">${portrait(phenotypeFor(roundGenotype(pair.left)))}${portrait(phenotypeFor(roundGenotype(pair.right)))}</span>
+    <input data-pair="${pair.id}" type="radio" name="parent-pair" value="${pair.id}" aria-labelledby="pair-${pair.id}" aria-describedby="odds-${pair.id} genotype-${pair.id}-left genotype-${pair.id}-right">
+    <span class="pair-monsters"></span>
     <span class="pair-label"><strong id="pair-${pair.id}">${name}</strong><small id="odds-${pair.id}"></small></span>
   </label>`;
 }
@@ -126,12 +143,13 @@ function selectedPair(): Pair | undefined {
 }
 
 function updatePairPortraits(): void {
+  const loci = activeLoci(state);
   for (const pair of availablePairs(state)) {
     const portraits = parentGroup.querySelector<HTMLElement>(
       `[data-pair="${pair.id}"] + .pair-monsters`,
     );
     if (portraits) {
-      portraits.innerHTML = `${portrait(phenotypeFor(roundGenotype(pair.left)))}${portrait(phenotypeFor(roundGenotype(pair.right)))}`;
+      portraits.innerHTML = `${parentMarkup(pair.left, loci, pair.id, "left")}${parentMarkup(pair.right, loci, pair.id, "right")}`;
     }
   }
 }
@@ -273,10 +291,12 @@ function selectedHeading(actions: TurnActions): string {
 function updateIntro(actions: TurnActions): void {
   const opening = isOpening(state);
   const round = getRound(state);
+  const loci = activeLoci(state, round);
   const offspring = state.turn.kind === "rolled" ? state.turn.offspring : [];
   const openingContract = roundContracts(state).find(({ id }) => id === "opening-challenge");
   const [matches, needed] = openingContract ? contractProgress(openingContract, offspring) : [0, 0];
-  slot("[data-round]").textContent = `Round ${round} \u00b7 ${totalScore(state)} points`;
+  slot("[data-round]").textContent =
+    `Round ${round} \u00b7 ${loci.length} genes tested \u00b7 ${totalScore(state)} points`;
   slot("[data-opening-goal]").hidden = !opening;
   if (opening) {
     const targets = openingTargets(state).map(({ outcome }) => OUTCOME_LABELS[outcome]);
@@ -285,7 +305,7 @@ function updateIntro(actions: TurnActions): void {
   const progress = slot("[data-intro-progress]");
   progress.hidden = !opening || offspring.length === 0;
   progress.textContent = progress.hidden ? "" : `${matches}/${needed} opening matches`;
-  slot("[data-active-families]").textContent = `Trait families: ${activeLoci(state)
+  slot("[data-active-families]").textContent = `Trait families: ${loci
     .map((locus) => TRAIT_CATALOG[locus].label)
     .join(" / ")}`;
   turnHeading.textContent = selectedHeading(actions);
@@ -366,22 +386,29 @@ function updateScorecard(actions: TurnActions): void {
     .sort((left, right) => left.points - right.points)
     .map((contract) => {
       const { id, name, description, points } = contract;
-      const recorded = state.results[id] !== undefined;
+      const result = state.results[id];
       const [matched, needed] = contractProgress(contract, offspring);
       const complete = matched >= needed;
-      const summary = recorded
+      const status = result ?? (complete ? "ready" : "open");
+      const label = result
         ? outcomeLabel(contract)
-        : offspring.length > 0
-          ? complete
-            ? `Ready to score \u00b7 ${matched}/${needed} matched`
-            : `${points} points \u00b7 ${Math.min(matched, needed)}/${needed} matched`
-          : `${points} points`;
+        : complete
+          ? "Ready to score"
+          : `Open \u00b7 ${points} points`;
+      const progress =
+        !result && offspring.length > 0
+          ? `<small class="contract-progress">${matched}/${needed} matched</small>`
+          : "";
       const scoreButton = actions.scoreable.includes(id)
         ? `<button data-score="${id}" type="button" aria-describedby="contract-${id}">${complete ? `Score ${name} \u00b7 ${points} points` : `Scratch ${name} \u00b7 0 points`}</button>`
         : "";
-      return `<li class="contract${recorded ? " used" : ""}${complete && !recorded ? " complete" : ""}">
+      return `<li class="contract" data-status="${status}">
         ${contractArtwork(contract.rule, activeLoci(state, contract.round))}
-        <div class="contract-copy"><strong id="contract-${id}">${name}</strong><span>${description}</span><small>${summary}</small></div>
+        <div class="contract-copy">
+          <strong id="contract-${id}">${name}</strong>
+          <small class="contract-status">${label}</small>
+          <span>${description}</span>${progress}
+        </div>
         ${scoreButton}</li>`;
     })
     .join("");
@@ -399,8 +426,9 @@ function showCurrentTurn(): void {
       .sort((left, right) => left.round - right.round || left.points - right.points)
       .map(
         (contract) =>
-          `<li class="contract">${contractArtwork(contract.rule, activeLoci(state, contract.round))}
-            <div class="contract-copy"><strong>${contract.name}</strong><small>${outcomeLabel(contract)}</small></div>
+          `<li class="contract" data-status="${state.results[contract.id]}">
+            ${contractArtwork(contract.rule, activeLoci(state, contract.round))}
+            <div class="contract-copy"><strong>${contract.name}</strong><small class="contract-status">${outcomeLabel(contract)}</small></div>
           </li>`,
       )
       .join("");

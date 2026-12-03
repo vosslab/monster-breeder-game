@@ -18,6 +18,8 @@ test("lets a first-hatch Full House score while its opening goal is still short"
     Math.random = (): number => 0;
   });
   await page.goto("/");
+  const scorecard = page.locator("[data-scorecard]");
+  await expect(scorecard.getByText("Open · 65 points")).toBeVisible();
 
   await page.getByRole("radio", { name: "Focused" }).check();
   await page.evaluate(() => {
@@ -30,6 +32,8 @@ test("lets a first-hatch Full House score while its opening goal is still short"
   await page.locator("[data-roll]").click();
 
   await expect(page.locator("[data-intro-progress]")).toContainText(/2\/3 opening matches/);
+  await expect(scorecard.getByText("Ready to score", { exact: true })).toBeVisible();
+  await expect(scorecard.getByText("Open · 15 points")).toBeVisible();
   await expect(page.locator("[data-score='full-house']")).toBeEnabled();
   await expect(page.locator("[data-score='full-house']")).toContainText(/score.*65/i);
   for (const index of [0, 1, 2, 3, 4]) await page.locator(`[data-hold="${index}"]`).click();
@@ -38,6 +42,7 @@ test("lets a first-hatch Full House score while its opening goal is still short"
   await page.locator("[data-score-shortcut]").click();
   await expect(page.locator("[data-turn-heading]")).toBeFocused();
   await expect(page.getByRole("status")).toContainText(/Full House.*65/i);
+  await expect(scorecard.getByText("Scored 65 points", { exact: true })).toBeVisible();
 
   await selectAndHatch(page, "focused");
   await page.locator("[data-roll]").click();
@@ -59,6 +64,9 @@ test("keeps selected family information, comparison, and holds stable through a 
   await expect(page.getByRole("group", { name: "Choose parents" })).toBeVisible();
 
   const focused = page.getByRole("radio", { name: "Focused" });
+  await expect(focused).toHaveAccessibleDescription(
+    /Left parent genotype\. Body color AA Horns Bb Right parent genotype\. Body color AA Horns bb/,
+  );
   await focused.focus();
   await page.keyboard.press("Space");
   await expect(focused).toBeChecked();
@@ -72,6 +80,12 @@ test("keeps selected family information, comparison, and holds stable through a 
 
   await page.locator("[data-roll]").click();
   await expect(page.locator("[data-hold]")).toHaveCount(5);
+  await expect(
+    page.locator("#genotype-focused-left").getByText("Horns Bb", { exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.locator("#genotype-focused-right").getByText("Horns bb", { exact: true }),
+  ).toBeVisible();
   await expect(page.locator(".offspring").first()).toContainText(/Body color|Horns/);
   const held = page.locator("[data-hold='0']");
   const heldNode = await held.elementHandle();
@@ -130,13 +144,25 @@ test("remains usable at compact and wide viewports and completes a full scorecar
       );
     }
   }
+  const roundLabels = new Set<string>();
   for (let turn = 0; turn < 13; turn += 1) {
+    const header = await page.locator("[data-round]").innerText();
+    roundLabels.add(header.replace(/ · \d+ points$/, ""));
     await selectAndHatch(page);
     await finishTurn(page);
     if (await page.locator("[data-final-heading]").isVisible()) break;
   }
   await expect(page.locator("[data-final-heading]")).toBeVisible();
   await expect(page.locator("[data-final-heading]")).toBeFocused();
+  expect([...roundLabels]).toEqual([
+    "Round 1 · 2 genes tested",
+    "Round 2 · 3 genes tested",
+    "Round 3 · 4 genes tested",
+    "Round 4 · 5 genes tested",
+  ]);
+  const results = page.locator("[data-final-scorecard]");
+  await expect(results.getByText("Scratched (0)", { exact: true }).first()).toBeVisible();
+  await expect(results.getByText(/^Scored \d+ points$/).first()).toBeVisible();
 });
 
 test("uses the desktop workspace for a full clutch", async ({ page }) => {

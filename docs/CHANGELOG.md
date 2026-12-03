@@ -2,6 +2,14 @@
 
 ### Additions and New Features
 
+- Show each parent's genotype under its portrait for the genes tested in the
+  current round.
+
+- Show how many genes are tested beside the round number.
+
+- Label the contract states explicitly so players can distinguish open,
+  ready-to-score, scored, and scratched cards at a glance.
+
 - Show wobbling spotted eggs on rolls. Their shells split open to reveal the
   newly hatched monsters while any held monsters stay put.
 

@@ -316,7 +316,7 @@ summary:focus-visible {
   min-inline-size: 0;
   padding: var(--panel-inset);
   border: 1px solid var(--line);
-  border-inline-start: 0.3rem solid var(--teal);
+  border-inline-start: 0.3rem solid var(--line);
   border-radius: 0.7rem;
   background: var(--raised);
 }
@@ -324,9 +324,30 @@ summary:focus-visible {
   display: grid;
   gap: 0.2rem;
 }
-.contract-copy small {
+.contract-progress {
   color: var(--muted);
-  font-weight: 750;
+}
+.contract-status {
+  justify-self: start;
+  padding-inline: 0.55em;
+  border: 1px solid transparent;
+  border-radius: 0.45em;
+  background: var(--wash);
+  color: var(--ink);
+  font-weight: 800;
+}
+.contract[data-status="ready"] .contract-status {
+  background: var(--amber);
+  color: var(--amber-ink);
+}
+.contract[data-status="fulfilled"] .contract-status {
+  background: var(--teal);
+  color: var(--teal-ink);
+}
+.contract[data-status="scratched"] .contract-status {
+  border-color: var(--line);
+  background: transparent;
+  color: var(--muted);
 }
 .contract-art {
   display: flex;
@@ -371,11 +392,11 @@ summary:focus-visible {
   inline-size: 100%;
   margin-block-start: var(--space-2);
 }
-.contract.complete {
+.contract[data-status="ready"] {
   border-inline-start-color: var(--success);
 }
-.contract.used {
-  border-inline-start-color: var(--line);
+.contract[data-status="fulfilled"] {
+  border-inline-start-color: var(--teal);
 }
 
 .opening-goal {
@@ -474,6 +495,17 @@ summary:focus-visible {
   inline-size: 100%;
   block-size: auto;
   min-inline-size: 0;
+}
+.parent-genotype {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.1em 0.4em;
+  padding: 0.2rem 0.15rem 0.35rem;
+  color: var(--ink);
+  font-size: 0.875rem;
+  font-weight: 750;
+  line-height: 1.25;
 }
 .pair-picker[data-locked] .pair-monsters {
   background: none;
