@@ -145,6 +145,13 @@ test("uses the desktop workspace for a full clutch", async ({ page }) => {
     Math.random = (): number => 0;
   });
   await page.goto("/");
+  const startingParent = await page.locator(".pair-monsters .monster").first().boundingBox();
+  await expect(
+    page.locator(".contract").filter({ hasText: "Opening Challenge" }).locator("svg"),
+  ).toHaveCount(3);
+  const fullHouse = page.locator(".contract").filter({ hasText: "Full House" });
+  await expect(fullHouse.locator(".contract-group").first().locator("svg")).toHaveCount(3);
+  await expect(fullHouse.locator(".contract-group").last().locator("svg")).toHaveCount(2);
   await page.getByRole("radio", { name: "Focused" }).check();
   await page.evaluate(() => {
     const draws = [0, 0, 0, 0, 0, 0, 0, 0.99, 0, 0.99];
@@ -155,6 +162,8 @@ test("uses the desktop workspace for a full clutch", async ({ page }) => {
 
   await expect(page.locator("[data-score-shortcut]")).toBeVisible();
   await expect(page.locator("[data-roll]")).toBeVisible();
+  const hatchedParent = await page.locator(".pair.selected .monster").first().boundingBox();
+  expect(hatchedParent!.width).toBeLessThan(startingParent!.width);
   const geometry = await page.evaluate(() => {
     const box = (selector: string): DOMRect =>
       document.querySelector(selector)!.getBoundingClientRect();
@@ -177,12 +186,30 @@ test("uses the desktop workspace for a full clutch", async ({ page }) => {
   expect(
     geometry.offspring.every((card) => Math.abs(card.top - geometry.offspring[0]!.top) < 2),
   ).toBe(true);
-  expect(
-    geometry.parents.right <= geometry.clutch.left ||
-      geometry.parents.left >= geometry.clutch.right,
-  ).toBe(true);
+  expect(geometry.parents.bottom).toBeLessThanOrEqual(geometry.clutch.top);
   expect(geometry.scorecard.left >= geometry.clutch.right).toBe(true);
   expect(geometry.actions.bottom).toBeLessThanOrEqual(geometry.viewportHeight);
+});
+
+test("hatches eggs on rolled cards and respects holds and reduced motion", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/");
+  await page.getByRole("radio", { name: "Mixed" }).check();
+  const hatchAndCountAnimations = (): Promise<{ eggs: number; monsters: number }> =>
+    page.locator("[data-roll]").evaluate((button: HTMLButtonElement) => {
+      button.click();
+      const animated = (selector: string): number =>
+        [...document.querySelectorAll(selector)].filter((element) => element.getAnimations().length)
+          .length;
+      return { eggs: animated(".hatch-egg"), monsters: animated(".offspring svg") };
+    });
+
+  expect(await hatchAndCountAnimations()).toEqual({ eggs: 5, monsters: 5 });
+  await page.evaluate(() => document.getAnimations().forEach((animation) => animation.finish()));
+  await page.getByRole("button", { name: "Hold offspring 1" }).click();
+  expect(await hatchAndCountAnimations()).toEqual({ eggs: 4, monsters: 4 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  expect(await hatchAndCountAnimations()).toEqual({ eggs: 0, monsters: 0 });
 });
 
 test("reflows the hatchery at 200% text size with the fallback font", async ({ page }) => {

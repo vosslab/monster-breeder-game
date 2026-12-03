@@ -14,7 +14,7 @@ land a Full House in a real turn.
 
 <!-- screenshots:begin (managed by screenshot-docs) -->
 ![Four illustrated monsters, including a glowing duck-billed hatchling in an ice cube](docs/screenshots/hatchery_lineup.webp)
-![Two purple hornless hatchlings stay held, a reroll adds a third, and Full House scores 65 points](docs/screenshots/hold_and_hatch_demo.webp)
+![Five spotted eggs wobble, split open, and reveal purple and green monsters](docs/screenshots/egg_hatch.webp)
 ![The wide hatchery view with three held hatchlings, parent odds, and a ready score action](docs/screenshots/held_roll.webp)
 <!-- screenshots:end -->
 

@@ -32,11 +32,10 @@ import {
   TRAIT_CATALOG,
   type Genotype,
   type Locus,
-  type Outcome,
   type Phenotype,
   type RoundGenotype,
 } from "./genetics";
-import { portrait } from "./monster_art";
+import { contractArtwork, portrait } from "./monster_art";
 import { loadGame, saveGame } from "./save";
 
 const host = document.querySelector<HTMLElement>("#game");
@@ -106,10 +105,6 @@ function persist(): void {
   saveNotice = saveGame(state) ? "" : "This browser cannot save progress.";
 }
 
-function targetLabel(target: { locus: Locus; outcome: Outcome }): string {
-  return `${TRAIT_CATALOG[target.locus].label}: ${OUTCOME_LABELS[target.outcome]}`;
-}
-
 function roundGenotype(genotype: Genotype): RoundGenotype {
   return Object.fromEntries(
     activeLoci(state).map((locus) => [locus, genotype[locus]]),
@@ -121,7 +116,7 @@ function pairMarkup(pair: Pair): string {
   return `<label class="pair">
     <input data-pair="${pair.id}" type="radio" name="parent-pair" value="${pair.id}" aria-labelledby="pair-${pair.id}" aria-describedby="odds-${pair.id}">
     <span class="pair-monsters" aria-hidden="true">${portrait(phenotypeFor(roundGenotype(pair.left)))}${portrait(phenotypeFor(roundGenotype(pair.right)))}</span>
-    <span><strong id="pair-${pair.id}">${name}</strong><small id="odds-${pair.id}"></small></span>
+    <span class="pair-label"><strong id="pair-${pair.id}">${name}</strong><small id="odds-${pair.id}"></small></span>
   </label>`;
 }
 
@@ -174,6 +169,7 @@ function updateSquares(pair: Pair): void {
 }
 
 function updateParents(actions: TurnActions): void {
+  turnView.dataset.turn = state.turn.kind;
   const pair = selectedPair();
   parentGroup.toggleAttribute("data-locked", !actions.canSelectPair);
   for (const radio of parentGroup.querySelectorAll<HTMLInputElement>("[data-pair]")) {
@@ -181,9 +177,6 @@ function updateParents(actions: TurnActions): void {
     radio.disabled = !actions.canSelectPair;
     radio.closest(".pair")?.classList.toggle("selected", radio.checked);
   }
-  const selectedParents = slot("[data-selected-parents]");
-  selectedParents.hidden = pair === undefined || actions.canSelectPair;
-  if (pair) selectedParents.textContent = `Selected parents: ${profiles[pair.id][0]}`;
   squares.hidden = pair === undefined;
 }
 
@@ -193,9 +186,7 @@ function updateParentDescriptions(opening: boolean): void {
     const [, description] = profiles[pair.id];
     const chance = Math.round(openingChance(pair, targets) * 100);
     slot(`#odds-${pair.id}`).textContent = opening
-      ? chance === 0
-        ? `${description}. This pair cannot match both opening traits; choose another pair.`
-        : `${description}. ${chance}% per offspring to match both opening traits.`
+      ? `${chance}% to match per hatchling`
       : description;
   }
 }
@@ -241,7 +232,9 @@ function updateOffspring(
     const card = button.closest<HTMLElement>(".offspring")!;
     if (die.genotype !== before[index]?.genotype) {
       const phenotype = phenotypeFor(die.genotype);
-      button.querySelector("[data-portrait]")!.innerHTML = portrait(phenotype);
+      button.querySelector("[data-portrait]")!.innerHTML = animate
+        ? `<span class="hatch-egg" aria-hidden="true"></span>${portrait(phenotype, "monster monster-hatching")}`
+        : portrait(phenotype);
       card.querySelector("[data-trait-summary]")!.textContent = traitSummary(phenotype);
       card.querySelector("ul")!.innerHTML = activeLoci(state)
         .map((locus) => {
@@ -251,7 +244,6 @@ function updateOffspring(
             : `<li><strong>${TRAIT_CATALOG[locus].label}</strong>: ${OUTCOME_LABELS[outcome]}</li>`;
         })
         .join("");
-      if (animate) card.classList.add("fresh");
     }
     button.disabled = !actions.canHold;
     const label = `Offspring ${index + 1}`;
@@ -285,16 +277,15 @@ function updateIntro(actions: TurnActions): void {
   const openingContract = roundContracts(state).find(({ id }) => id === "opening-challenge");
   const [matches, needed] = openingContract ? contractProgress(openingContract, offspring) : [0, 0];
   slot("[data-round]").textContent = `Round ${round} \u00b7 ${totalScore(state)} points`;
-  slot("[data-opening-label]").hidden = !opening;
-  slot("[data-intro-title]").textContent = opening
-    ? openingTargets(state).map(targetLabel).join(" + ")
-    : "Breeding field";
-  slot("[data-intro-progress]").textContent = opening
-    ? offspring.length === 0
-      ? "Score either contract as soon as it matches."
-      : `${matches}/${needed} opening matches. Any completed contract can be scored now.`
-    : "Score any completed contract or improve the clutch.";
-  slot("[data-active-families]").textContent = `This round's families: ${activeLoci(state)
+  slot("[data-opening-goal]").hidden = !opening;
+  if (opening) {
+    const targets = openingTargets(state).map(({ outcome }) => OUTCOME_LABELS[outcome]);
+    slot("[data-intro-title]").textContent = `${needed} hatchlings with ${targets.join(" + ")}`;
+  }
+  const progress = slot("[data-intro-progress]");
+  progress.hidden = !opening || offspring.length === 0;
+  progress.textContent = progress.hidden ? "" : `${matches}/${needed} opening matches`;
+  slot("[data-active-families]").textContent = `Trait families: ${activeLoci(state)
     .map((locus) => TRAIT_CATALOG[locus].label)
     .join(" / ")}`;
   turnHeading.textContent = selectedHeading(actions);
@@ -308,9 +299,7 @@ function updateRollAction(actions: TurnActions): void {
     turn.kind === "ready" ? "Hatch five offspring" : "Reroll unheld offspring";
 
   let hint = "";
-  if (turn.kind === "choosing") {
-    hint = "Parent pairs produce different trait odds.";
-  } else if (turn.kind === "rolled") {
+  if (turn.kind === "rolled") {
     const scoreable = actions.scoreable
       .map((id) => roundContracts(state).find((contract) => contract.id === id))
       .filter((contract): contract is Contract => contract !== undefined);
@@ -385,12 +374,15 @@ function updateScorecard(actions: TurnActions): void {
         : offspring.length > 0
           ? complete
             ? `Ready to score \u00b7 ${matched}/${needed} matched`
-            : `${Math.min(matched, needed)}/${needed} matched`
+            : `${points} points \u00b7 ${Math.min(matched, needed)}/${needed} matched`
           : `${points} points`;
       const scoreButton = actions.scoreable.includes(id)
         ? `<button data-score="${id}" type="button" aria-describedby="contract-${id}">${complete ? `Score ${name} \u00b7 ${points} points` : `Scratch ${name} \u00b7 0 points`}</button>`
         : "";
-      return `<li class="contract${recorded ? " used" : ""}${complete && !recorded ? " complete" : ""}"><div><strong id="contract-${id}">${name}</strong><span>${description}</span><small>${summary}</small></div>${scoreButton}</li>`;
+      return `<li class="contract${recorded ? " used" : ""}${complete && !recorded ? " complete" : ""}">
+        ${contractArtwork(contract.rule, activeLoci(state, contract.round))}
+        <div class="contract-copy"><strong id="contract-${id}">${name}</strong><span>${description}</span><small>${summary}</small></div>
+        ${scoreButton}</li>`;
     })
     .join("");
 }
@@ -407,7 +399,9 @@ function showCurrentTurn(): void {
       .sort((left, right) => left.round - right.round || left.points - right.points)
       .map(
         (contract) =>
-          `<li><strong>${contract.name}</strong> &middot; ${outcomeLabel(contract)}</li>`,
+          `<li class="contract">${contractArtwork(contract.rule, activeLoci(state, contract.round))}
+            <div class="contract-copy"><strong>${contract.name}</strong><small>${outcomeLabel(contract)}</small></div>
+          </li>`,
       )
       .join("");
     return;
@@ -507,13 +501,9 @@ function restartGame(): void {
   announce("A new game is ready.");
 }
 
-squares.insertAdjacentHTML("beforebegin", availablePairs(state).map(pairMarkup).join(""));
+parentGroup.insertAdjacentHTML("beforeend", availablePairs(state).map(pairMarkup).join(""));
 gameHost.addEventListener("change", handleGameChange);
 gameHost.addEventListener("click", handleGameClick);
-offspringGrid.addEventListener("animationend", (event) => {
-  if (event.target instanceof HTMLButtonElement)
-    event.target.closest(".offspring")?.classList.remove("fresh");
-});
 
 const resetDialog = document.querySelector("#reset-confirmation");
 if (resetDialog instanceof HTMLDialogElement) {
@@ -531,5 +521,5 @@ announce(
     ? "Saved game could not be used. A fresh game is ready."
     : loaded.kind === "saved"
       ? "Saved game restored."
-      : "Choose parents to begin.",
+      : "",
 );

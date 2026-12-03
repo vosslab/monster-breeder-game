@@ -62,25 +62,16 @@
         <div class="layout">
           <section class="play">
             <section class="breeding-panel">
-              <section class="intro">
-                <p class="eyebrow" data-opening-label>Opening goal</p>
-                <h2 data-intro-title></h2>
-                <p data-intro-progress></p>
-                <p class="active-families" data-active-families></p>
-              </section>
               <h2 tabindex="-1" data-turn-heading></h2>
+              <p class="opening-goal" data-opening-goal hidden>
+                <strong>Opening goal</strong>
+                <span data-intro-title></span>
+                <span data-intro-progress hidden></span>
+              </p>
               <fieldset class="pair-picker">
                 <legend class="sr-only">Choose parents</legend>
-                <p class="selected-parents" data-selected-parents hidden></p>
-                <details class="squares" hidden>
-                  <summary>Compare inheritance</summary>
-                  <label
-                    >Show gene
-                    <select data-locus></select
-                  ></label>
-                  <div data-square-table></div>
-                </details>
               </fieldset>
+              <p class="active-families" data-active-families></p>
             </section>
             <section class="clutch-panel">
               <section class="offspring-grid" aria-label="Offspring"></section>
@@ -90,10 +81,18 @@
                 <button data-score-shortcut type="button" hidden></button>
               </div>
             </section>
+            <details class="squares" hidden>
+              <summary>Compare inheritance</summary>
+              <label>
+                Show gene
+                <select data-locus></select>
+              </label>
+              <div data-square-table></div>
+            </details>
           </section>
           <aside class="scorecard" aria-labelledby="scorecard-title">
             <h2 id="scorecard-title">Scorecard</h2>
-            <ol data-scorecard></ol>
+            <ol role="list" data-scorecard></ol>
           </aside>
         </div>
       </div>
@@ -102,7 +101,7 @@
         <h1 tabindex="-1" data-final-heading></h1>
         <section class="final-scorecard" aria-labelledby="final-scorecard-title">
           <h2 id="final-scorecard-title">Contract results</h2>
-          <ol data-final-scorecard></ol>
+          <ol role="list" data-final-scorecard></ol>
         </section>
         <button data-new-game type="button">Play again</button>
       </section>

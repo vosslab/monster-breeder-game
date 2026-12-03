@@ -2,6 +2,23 @@
 
 ### Additions and New Features
 
+- Show wobbling spotted eggs on rolls. Their shells split open to reveal the
+  newly hatched monsters while any held monsters stay put.
+
+- Give parent selection the full width before hatching. Move the selected
+  pair above the clutch and the contracts beside it on wide screens. Illustrate
+  each contract with the number of monsters and the matching pattern it requires.
+
+- Animate newly hatched monsters with a quick roll and bounce. Held monsters
+  stay in place, and the animation follows the browser's reduced-motion setting.
+
+- Put large playable monster portraits first on the parent cards and shorten
+  the opening instructions. After hatching, the selected parents become a
+  compact reference beside the clutch.
+
+- Illustrate live contracts and final results with the dealt traits or an
+  example of the required matching pattern.
+
 - Unified the 16-family catalog. Each round draws an equal-chance roster of
   two, three, four, or five trait families. Compatible outcomes such as Quacky
   and Icy can appear together. The finish family yields plain, waxy, or gooey.
@@ -33,6 +50,9 @@
   scorecard capture script, which depended on retired die controls.
 
 ### Developer Tests and Notes
+
+- Added a tightly cropped animated WebP of the first hatch to the README.
+  Reproduce it with `node devel/capture_hatchery.mjs --hatch`.
 
 - Aligned the screenshot and atlas helpers with their documented `node`
   invocation by removing the executable shebangs.
