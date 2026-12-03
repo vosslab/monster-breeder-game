@@ -2,6 +2,8 @@
 
 ### Additions and New Features
 
+- Exaggerated inherited silhouettes, including a fleece ruff, dripping slime, a broad duck bill, and squashed and stilt-like body proportions.
+
 - Give contract cards a color-coded edge tab and a matching count based on the scoring rule.
 
 - Removed spotlight scoring. All active genes share one display, with explicit phenotype goals for Hornless Trio, Bumpy Herd, and Green and Hornless.

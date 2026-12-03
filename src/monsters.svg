@@ -14,15 +14,24 @@
     </symbol>
     <symbol id="trait-F" viewBox="0 0 128 128">
       <title>Fuzzy</title>
-      <path d="M31 70q-8-5-12 2-5 6 1 10-9 5-4 12 3 4 9 2-1 9 7 10 7 0 9-7l7 2 4-9q-11-3-13-13Z M96 64q8-6 13 0 6 5 2 11 9 4 5 12-2 5-9 4 2 9-6 11-7 2-10-6l-7 3-4-8q10-3 13-15Z" fill="#ffe3bd" stroke="#392a42" stroke-width="2.7" stroke-linejoin="round"/>
+      <g stroke="#392a42" stroke-width="3" stroke-linejoin="round">
+        <path fill="#fff0c8" d="M32 44Q14 39 18 56 3 55 12 73-1 83 14 92 8 109 28 107 31 124 49 114 61 128 73 115 95 125 98 108 118 112 114 95 129 87 116 75 126 58 109 57 110 39 94 46L91 61Q105 90 80 100 60 109 41 95 28 80 37 60Z"/>
+        <path fill="#efcd9b" d="M22 74l7 3-7 6m64 23 6-6 4 3"/>
+      </g>
     </symbol>
     <symbol id="trait-G" viewBox="0 0 128 128">
       <title>Gooey</title>
-      <path d="M28 70q3-10 11-4l4 7q3 4 5 0 4-8 9-3 5 5 1 14l-1 13q-2 8-7 3l-1-14q-1-5-4-1l-2 6q-4 6-8-1l1-11q-3-6-5 0l-1 6q-7 5-6-3Z" fill="#79edc2" stroke="#392a42" stroke-width="2.7" stroke-linejoin="round"/>
+      <g stroke="#392a42" stroke-width="3" stroke-linejoin="round">
+        <path fill="#42ddae" d="M26 43Q34 22 53 29q18-17 32-2 18-2 22 18l4 36q1 13-6 13-7 1-7-12l-2-21q-2-9-5 0l-1 9q-2 7-7 4-4-3-2-15l1-12q-10 2-15-5-8 11-22 6l-3 34q0 15-8 15-7 0-6-12l2-23q-5-5-6 5-2 7-6 4-5-4 0-18Z"/>
+        <path fill="#aeffe1" d="M34 39q6-8 15-6l-4 4Z M17 116q-3-7 6-15 10 11 5 16-5 5-11-1Z"/>
+      </g>
     </symbol>
     <symbol id="trait-H" viewBox="0 0 128 128">
       <title>Hefty</title>
-      <path d="M37 70q-9-10-16-3-6 5-2 10-12 2-11 12 1 12 16 11l14-7-4-8-12 4 8-9Z M92 70q9-12 17-5 6 6 2 12 11 1 10 11-2 13-17 12l-14-7 3-9 13 5-9-10Z" fill="#c38a72" stroke="#392a42" stroke-width="2.7" stroke-linejoin="round"/>
+      <g stroke="#392a42" stroke-width="3" stroke-linejoin="round">
+        <path fill="#c37f62" d="M40 78Q36 55 22 57 14 58 14 68 3 65 4 81 0 99 15 106 31 113 45 92L34 86Q24 95 18 88l9-1 3-10Z M91 75Q93 50 108 52 118 52 117 65 126 62 125 79 128 94 116 101 96 111 84 91l8-9q9 9 18 3l-11-2-1-10Z"/>
+        <path fill="#eead80" d="M10 79q6-12 14-5l-4 4Z M104 70q9-11 16-2l-5 3Z"/>
+      </g>
     </symbol>
     <symbol id="trait-I" viewBox="0 0 128 128">
       <title>Frosted</title>
@@ -49,7 +58,11 @@
     </symbol>
     <symbol id="trait-L" viewBox="0 0 128 128">
       <title>Leafy markings</title>
-      <path d="M64 99q-18-1-22-16 17-3 22 16Z M65 100q5-23 23-23-1 17-23 23Z" fill="#7fdb92" stroke="#392a42" stroke-width="2.7" stroke-linejoin="round"/>
+      <g stroke="#392a42" stroke-width="3" stroke-linejoin="round">
+        <path fill="#469e58" d="M61 108Q26 112 16 80q28-5 45 28Z M66 106q14-38 49-35-7 33-49 35Z"/>
+        <path fill="#a8df72" d="M48 38Q30 22 36 9q21 5 24 25Z M60 33q5-23 30-25-5 22-30 25Z"/>
+        <path fill="none" d="M28 86l28 18m18-4 29-22"/>
+      </g>
     </symbol>
     <symbol id="trait-M" viewBox="0 0 128 128">
       <title>Squishy</title>
@@ -66,11 +79,18 @@
     </symbol>
     <symbol id="trait-P" viewBox="0 0 128 128">
       <title>Prickly</title>
-      <path d="M35 70l-15-13 5 21-13-2 16 16-8 6 19 1Z M96 62l13-12-3 21 13-3-14 17 10 6-19 3Z" fill="#f1d28d" stroke="#392a42" stroke-width="2.7" stroke-linejoin="round"/>
+      <g stroke="#392a42" stroke-width="3" stroke-linejoin="round">
+        <path fill="#ffe29b" d="M34 60 9 40 19 67 3 62 19 84 4 87 25 98 15 108 41 104 43 92 34 83Z M94 54l18-23-4 32 16-8-13 24 14-1-18 16 12 8-26 2-7-13 11-15Z"/>
+        <path fill="#e38455" d="M47 35 39 12 55 26 62 6 69 26 80 13 78 35Z"/>
+      </g>
     </symbol>
     <symbol id="trait-Q" viewBox="0 0 128 128">
       <title>Quacking</title>
-      <path d="M48 75q5-8 15-6 9-6 17-3l12-2q0 9-13 14-12 10-27 5Z" fill="#ffaf41" stroke="#392a42" stroke-width="2.7" stroke-linejoin="round"/>
+      <g stroke="#392a42" stroke-width="3" stroke-linejoin="round">
+        <path fill="#e79631" d="M40 75q8-12 24-11 12-7 22-3l24-6q-1 12-20 24-23 20-44 9Z"/>
+        <path fill="#ffcf55" d="M40 74q11-12 25-8 14-9 22-4l27-7q1 10-19 19-29 14-53 6Z"/>
+        <path fill="#412d3c" d="M68 69q4-4 9-3l-4 4Z"/>
+      </g>
     </symbol>
     <symbol id="trait-R" viewBox="0 0 128 128">
       <title>Rust spots</title>
@@ -78,7 +98,10 @@
     </symbol>
     <symbol id="trait-S" viewBox="0 0 128 128">
       <title>Spicy scent</title>
-      <path d="M90 103q-7-7 1-16-2 8 4 6 6-4 3-15 14 9 8 21-5 10-16 4Z" fill="#ff754d" stroke="#392a42" stroke-width="2.7" stroke-linejoin="round"/>
+      <g stroke="#392a42" stroke-width="3" stroke-linejoin="round">
+        <path fill="#ff6638" d="M90 100q-6-12 5-23-3 12 5 7 10-8 4-29 12 10 11 21 8-8 6-15 13 30-4 42-14 11-27-3Z"/>
+        <path fill="#ffdc51" d="M100 99q-2-8 5-15 0 7 4 5l6-10q6 16-6 23Z"/>
+      </g>
     </symbol>
     <symbol id="trait-T" viewBox="0 0 128 128">
       <title>Wobbly gait</title>
@@ -94,7 +117,15 @@
     </symbol>
     <symbol id="trait-W" viewBox="0 0 128 128">
       <title>Waxy</title>
-      <path d="M35 61q-1-22 16-29 5-1 3 4-11 9-13 23-2 9-6 2Z M86 85q8-6 11-15 4 13-6 20Z" fill="#fff3af" stroke="#392a42" stroke-width="2.7" stroke-linejoin="round"/>
+      <g stroke="#392a42" stroke-width="3" stroke-linejoin="round">
+        <path fill="#fff0ac" d="M30 44q2-16 22-18 16-10 32-2 13 5 14 17l1 39q-1 10-7 9-5-1-5-12l-1-28q-2-9-5-1-3 6-6 1l-3-12q-9 7-21 2-10 7-14 5l-1 17q-3 7-6 1Z"/>
+        <path fill="#f69b31" d="M60 28Q45 16 62 2q-1 9 5 12 9 12-1 15Z"/>
+        <path fill="#fff9dc" d="M61 25q-4-5 1-11 7 7 3 11Z"/>
+      </g>
+    </symbol>
+    <symbol id="glow-aura" viewBox="0 0 128 128">
+      <circle cx="64" cy="65" r="56" fill="#ffed4c" stroke="#b87520" stroke-width="3"/>
+      <circle cx="64" cy="65" r="46" fill="#fff8b3"/>
     </symbol>
     <symbol id="trait-X" viewBox="0 0 128 128">
       <title>Yellow glow</title>
@@ -102,7 +133,10 @@
     </symbol>
     <symbol id="trait-Y" viewBox="0 0 128 128">
       <title>Pungent</title>
-      <path d="M20 89q-15-8-4-20 8-8 1-16 17 6 7 21-6 8 3 13Z M106 77q-10-8-1-17 6-6 2-14 13 6 5 18-4 6 1 11Z" fill="#c8de74" stroke="#392a42" stroke-width="2.7" stroke-linejoin="round"/>
+      <g stroke="#392a42" stroke-width="3" stroke-linejoin="round">
+        <path fill="#c0d458" d="M30 105Q8 109 8 96q-12-8 0-18-9-17 9-17-9-14 4-20 16-4 14-21 16 16 2 29-6 4 1 8 11 10-2 18-9 6-1 14 6 9-5 16Z M96 90q-10-10 2-20 7-5 0-11-12-12 2-23 10-7 8-18 18 12 7 28-5 7 2 12 13 10 0 18-4 5 2 9 10 14-6 17Z"/>
+        <path fill="#ecf59d" d="M15 89q9-10 2-16 17 5 4 18Z"/>
+      </g>
     </symbol>
     <symbol id="trait-Z" viewBox="0 0 128 128">
       <title>Zippy</title>

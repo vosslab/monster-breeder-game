@@ -80,6 +80,15 @@ if (loaded.kind === "empty") save();
 let newDieIndexes = new Set<number>();
 let focusTarget: string | undefined;
 
+const bodyShapes: Partial<Record<keyof typeof EXTRA_TRAITS, string>> = {
+  X: "translate(12 11) scale(.82)",
+  I: "translate(13 22) scale(.78)",
+  K: "translate(19 18) skewX(-13) scale(.89 .83)",
+  M: "translate(1 44) scale(.98 .62)",
+  O: "translate(33 1) scale(.49 1)",
+  T: "translate(13 7) rotate(-15 64 70) scale(.84)",
+  Z: "translate(34 12) skewX(-16) scale(.76 .86)",
+};
 function phenotypeIcon(die: Offspring): string {
   const active = coreForRound(state.round, state.opening);
   const body = active.includes("A") ? die.phenotype.color : "purple";
@@ -89,14 +98,12 @@ function phenotypeIcon(die: Offspring): string {
     .filter((locus) => die.genotype[locus] === locus.toLowerCase().repeat(2))
     .map((locus) => `<use href="monsters.svg#trait-${locus}"></use>`)
     .join("");
-  const slender = state.extras.includes("O") && die.genotype.O === "oo";
-  const frozen = state.extras.includes("I") && die.genotype.I === "ii";
-  const bodyTransform = frozen
-    ? "translate(13 22) scale(.78)"
-    : slender
-      ? "translate(18 0) scale(.72 1)"
-      : "";
-  return `<svg class="monster" viewBox="0 0 128 128" aria-hidden="true"><g${bodyTransform ? ` transform="${bodyTransform}"` : ""}><use href="monsters.svg#${body}${horns}${wings}"></use>${active.includes("D") && die.phenotype.bumpy ? '<use href="monsters.svg#bumps"></use>' : ""}${frozen ? "" : marks}</g>${frozen ? marks : ""}</svg>`;
+  const expressed = state.extras.find(
+    (locus) => die.genotype[locus] === locus.toLowerCase().repeat(2),
+  );
+  const frozen = expressed === "I";
+  const bodyTransform = expressed ? bodyShapes[expressed] : undefined;
+  return `<svg class="monster" viewBox="0 0 128 128" aria-hidden="true">${expressed === "X" ? '<use href="monsters.svg#glow-aura"></use>' : ""}<g${bodyTransform ? ` transform="${bodyTransform}"` : ""}><use href="monsters.svg#${body}${horns}${wings}"></use>${active.includes("D") && die.phenotype.bumpy ? '<use href="monsters.svg#bumps"></use>' : ""}${frozen ? "" : marks}</g>${frozen ? marks : ""}</svg>`;
 }
 
 function monsterIcon(genotype: Genotype): string {
