@@ -85,8 +85,12 @@ test("keeps selected family information, comparison, and holds stable through a 
 
   await page.locator("[data-roll]").click();
   await expect(page.locator("[data-hold]")).toHaveCount(5);
-  await expect(page.locator("#genotype-focused-left").getByText(/B: Bb$/)).toBeVisible();
-  await expect(page.locator("#genotype-focused-right").getByText(/B: bb$/)).toBeVisible();
+  await expect(
+    page.locator("#genotype-focused-left").getByText("Bb", { exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.locator("#genotype-focused-right").getByText("bb", { exact: true }),
+  ).toBeVisible();
   await expect(page.locator("[data-trait-summary]").first()).toHaveText("A: Purple / B: Horned");
   const held = page.locator("[data-hold='0']");
   const heldNode = await held.elementHandle();

@@ -123,7 +123,7 @@ function parentMarkup(
   const alleles = loci
     .map(
       (locus) =>
-        `<span><span class="sr-only">${geneLabel(locus)} </span><span aria-hidden="true">${locus}: </span>${allelePairLabel(genotype[locus])}</span>`,
+        `<span><span class="sr-only">${geneLabel(locus)} </span><span>${allelePairLabel(genotype[locus])}</span></span>`,
     )
     .join(" ");
   return `<span>${portrait(phenotypeFor(displayed))}

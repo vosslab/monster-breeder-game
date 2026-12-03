@@ -2,6 +2,8 @@
 
 ### Additions and New Features
 
+- Show each parent's allele pairs in a compact pill under its portrait.
+
 - Put small trait illustrations beside the gene labels in contract requirements.
 
 - Show contract progress during play and an illustrated round completion screen
