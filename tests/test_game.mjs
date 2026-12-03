@@ -17,7 +17,7 @@ const sequence = (...values) => {
   return () => values[current++ % values.length];
 };
 
-test("a round rolls five independent three-locus offspring and rerolls only released monsters", () => {
+test("a round rolls five independent four-locus offspring and rerolls only released monsters", () => {
   let state = selectPair(createNewGame(), "all-mixed");
   state = rollUnheld(
     state,
@@ -56,8 +56,13 @@ test("every round offers a cross with even odds for each recessive trait", () =>
 
 function monster(A, B, C) {
   return {
-    genotype: { A, B, C },
-    phenotype: { color: A === "aa" ? "green" : "purple", horns: B !== "bb", wings: C !== "cc" },
+    genotype: { A, B, C, D: "Dd" },
+    phenotype: {
+      color: A === "aa" ? "green" : "purple",
+      horns: B !== "bb",
+      wings: C !== "cc",
+      bumpy: false,
+    },
     held: false,
   };
 }

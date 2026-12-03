@@ -8,13 +8,14 @@ test("first challenge teaches holding and awards the matching contract", async (
   await expect(page.getByRole("heading", { name: "Contract scorecard" })).toHaveCount(0);
   await page.locator('[data-pair="green-horns"]').click();
   await page.getByText("Compare the Punnett squares").click();
-  await expect(page.locator("table")).toHaveCount(3);
+  await expect(page.locator("table")).toHaveCount(4);
   await page.evaluate(() => {
-    const values = [3, 0, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+    const values = [3, 0, 0, 3, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
     let i = 0;
     Math.random = (): number => (values[i++ % values.length]! + 0.5) / 4;
   });
   await page.getByRole("button", { name: "Roll five offspring" }).click();
+  await expect(page.locator("[data-die]").first()).toContainText("bumpy");
   await expect(page.getByText("2 of 3 matching")).toBeVisible();
   for (const index of [0, 1]) await page.locator("[data-die]").nth(index).click();
   await page.reload();

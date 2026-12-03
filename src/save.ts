@@ -8,10 +8,10 @@ import {
   type Offspring,
   type Phase,
 } from "./game";
-import { phenotypeFor, type Genotype, type Phenotype } from "./genetics";
+import { LOCI, type Locus, phenotypeFor, type Genotype, type Phenotype } from "./genetics";
 
 export const SAVE_KEY = "monster-yahtzee-v3";
-export type SavedGame = { version: 3; state: GameState };
+export type SavedGame = { version: 4; state: GameState };
 export type LoadResult =
   | { kind: "empty" }
   | { kind: "invalid" }
@@ -20,21 +20,22 @@ export type LoadResult =
 function record(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
-function gene(value: unknown, locus: "A" | "B" | "C"): boolean {
+function gene(value: unknown, locus: Locus): boolean {
   const lower = locus.toLowerCase();
   return (
     value === `${locus}${locus}` || value === `${locus}${lower}` || value === `${lower}${lower}`
   );
 }
 function genotype(value: unknown): value is Genotype {
-  return record(value) && gene(value.A, "A") && gene(value.B, "B") && gene(value.C, "C");
+  return record(value) && LOCI.every((locus) => gene(value[locus], locus));
 }
 function phenotype(value: unknown): value is Phenotype {
   return (
     record(value) &&
     (value.color === "purple" || value.color === "green") &&
     typeof value.horns === "boolean" &&
-    typeof value.wings === "boolean"
+    typeof value.wings === "boolean" &&
+    typeof value.bumpy === "boolean"
   );
 }
 function integer(value: unknown): value is number {
@@ -53,7 +54,8 @@ function child(value: unknown): value is Offspring {
     typeof value.held === "boolean" &&
     value.phenotype.color === phenotypeFor(value.genotype).color &&
     value.phenotype.horns === phenotypeFor(value.genotype).horns &&
-    value.phenotype.wings === phenotypeFor(value.genotype).wings
+    value.phenotype.wings === phenotypeFor(value.genotype).wings &&
+    value.phenotype.bumpy === phenotypeFor(value.genotype).bumpy
   );
 }
 
@@ -141,7 +143,21 @@ export function loadGame(): LoadResult {
   if (raw === null) return { kind: "empty" };
   try {
     const saved: unknown = JSON.parse(raw);
-    return record(saved) && saved.version === 3 && validState(saved.state)
+    if (
+      record(saved) &&
+      saved.version === 3 &&
+      record(saved.state) &&
+      Array.isArray(saved.state.offspring)
+    ) {
+      for (const die of saved.state.offspring) {
+        if (!record(die) || !record(die.genotype) || !record(die.phenotype))
+          return { kind: "invalid" };
+        die.genotype.D = "Dd";
+        die.phenotype.bumpy = false;
+      }
+      saved.version = 4;
+    }
+    return record(saved) && saved.version === 4 && validState(saved.state)
       ? { kind: "saved", game: saved as SavedGame }
       : { kind: "invalid" };
   } catch {

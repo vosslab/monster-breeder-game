@@ -1,10 +1,16 @@
-export type Allele = "A" | "a" | "B" | "b" | "C" | "c";
-export type Locus = "A" | "B" | "C";
-export type GeneGenotype = "AA" | "Aa" | "aa" | "BB" | "Bb" | "bb" | "CC" | "Cc" | "cc";
+export type Allele = "A" | "a" | "B" | "b" | "C" | "c" | "D" | "d";
+export type Locus = "A" | "B" | "C" | "D";
+export type GeneGenotype =
+  "AA" | "Aa" | "aa" | "BB" | "Bb" | "bb" | "CC" | "Cc" | "cc" | "DD" | "Dd" | "dd";
 export type Genotype = Record<Locus, GeneGenotype>;
-export type Phenotype = { color: "purple" | "green"; horns: boolean; wings: boolean };
+export type Phenotype = {
+  color: "purple" | "green";
+  horns: boolean;
+  wings: boolean;
+  bumpy: boolean;
+};
 
-export const LOCI: readonly Locus[] = ["A", "B", "C"];
+export const LOCI: readonly Locus[] = ["A", "B", "C", "D"];
 
 export type PunnettCell = { column: number; genotype: GeneGenotype; row: number };
 export type PunnettBoard = {
@@ -14,16 +20,12 @@ export type PunnettBoard = {
   rows: string[];
 };
 
-function locusAlleles(locus: Locus): readonly [string, string] {
-  return locus === "A" ? ["A", "a"] : locus === "B" ? ["B", "b"] : ["C", "c"];
-}
-
 export function allelesFor(genotype: GeneGenotype): [string, string] {
   return [genotype[0]!, genotype[1]!];
 }
 
 export function canonicalGenotype(locus: Locus, first: string, second: string): GeneGenotype {
-  const [dominant] = locusAlleles(locus);
+  const dominant = locus;
   if (first === dominant && second === dominant) return `${dominant}${dominant}` as GeneGenotype;
   if (first !== second) return `${dominant}${dominant.toLowerCase()}` as GeneGenotype;
   return `${dominant.toLowerCase()}${dominant.toLowerCase()}` as GeneGenotype;
@@ -50,6 +52,7 @@ export function phenotypeFor(genotype: Genotype): Phenotype {
     color: genotype.A === "aa" ? "green" : "purple",
     horns: genotype.B !== "bb",
     wings: genotype.C !== "cc",
+    bumpy: genotype.D === "dd",
   };
 }
 
@@ -67,7 +70,7 @@ export function sampleGenotype(left: Genotype, right: Genotype, random: () => nu
 }
 
 export function genotypeLabel(genotype: Genotype): string {
-  return `${genotype.A} ${genotype.B} ${genotype.C}`;
+  return LOCI.map((locus) => genotype[locus]).join(" ");
 }
 
 export function boardsFor(left: Genotype, right: Genotype): PunnettBoard[] {

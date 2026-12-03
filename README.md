@@ -20,13 +20,14 @@ or move on for zero after the last roll. Round two opens the full scorecard.
 ## Read the dice
 
 Each replacement offspring inherits one allele from each parent at each of
-three independent genes. The three Punnett squares show the possible outcomes.
+four independent genes. The four Punnett squares show the possible outcomes.
 
 | Gene  | Dominant phenotype | Recessive phenotype |
 | ----- | ------------------ | ------------------- |
 | `A/a` | Purple body        | Green body          |
 | `B/b` | Horns              | No horns            |
 | `C/c` | Wings              | No wings            |
+| `D/d` | Smooth coat        | Bumpy coat          |
 
 You get up to three rolls per round. Score one unused contract after any roll,
 or scratch it for zero. Ten rounds fill the scorecard. Full House looks for
@@ -62,7 +63,7 @@ preview sessions.
 `dist/` is the production artifact for GitHub Pages. The editable monster art
 lives in [src/monsters.svg](src/monsters.svg) and is copied into that artifact during the build.
 
-See [src/genetics.ts](src/genetics.ts) for how each die samples the three squares and
+See [src/genetics.ts](src/genetics.ts) for how each die samples the four squares and
 [src/game.ts](src/game.ts) for the breeding pairs and contract rules.
 
 ## License

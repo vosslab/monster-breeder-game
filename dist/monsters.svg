@@ -1,5 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
   <defs>
+    <symbol id="bumps" viewBox="0 0 128 128">
+      <g fill="#ffcc79" stroke="#513947" stroke-width="2">
+        <circle cx="47" cy="95" r="4"/><circle cx="60" cy="100" r="5"/>
+        <circle cx="75" cy="96" r="4"/><circle cx="90" cy="84" r="3.5"/>
+        <circle cx="34" cy="78" r="3"/><circle cx="65" cy="31" r="3.5"/>
+      </g>
+    </symbol>
     <ellipse id="shadow" cx="65" cy="115" rx="35" ry="4" fill="#46324c" opacity=".15"/>
     <g id="left-wing" stroke="#34263d" stroke-linejoin="round">
       <path d="M43 83 Q24 71 6 95 Q11 76 2 72 Q10 52 3 24 Q22 30 36 45 L43 58 Z" fill="#70ddeb" stroke-width="3.4"/>

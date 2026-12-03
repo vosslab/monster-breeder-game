@@ -12,7 +12,7 @@ test("a valid versioned scorecard is restored", () => {
   clearGame();
   const state = createNewGame();
   assert.equal(saveGame(state), true);
-  assert.deepEqual(loadGame(), { kind: "saved", game: { version: 3, state } });
+  assert.deepEqual(loadGame(), { kind: "saved", game: { version: 4, state } });
 });
 test("invalid local state remains until reset", () => {
   clearGame();
@@ -56,4 +56,23 @@ test("malformed JSON is invalid and storage reset is safe when unavailable", () 
   };
   assert.equal(clearGame(), false);
   globalThis.localStorage.removeItem = removeItem;
+});
+
+test("a held three-gene offspring resumes as a smooth carrier", () => {
+  const state = createNewGame();
+  state.phase = "rolling";
+  state.rollNumber = 1;
+  state.selectedPairId = "all-mixed";
+  state.offspring = Array.from({ length: 5 }, () => ({
+    genotype: { A: "aa", B: "Bb", C: "cc" },
+    phenotype: { color: "green", horns: true, wings: false },
+    held: true,
+  }));
+  values.set(SAVE_KEY, JSON.stringify({ version: 3, state }));
+  const restored = loadGame();
+  assert.equal(restored.kind, "saved");
+  const die = restored.game.state.offspring[0];
+  assert.deepEqual(die.genotype, { A: "aa", B: "Bb", C: "cc", D: "Dd" });
+  assert.equal(die.phenotype.bumpy, false);
+  assert.equal(die.held, true);
 });

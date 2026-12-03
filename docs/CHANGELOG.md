@@ -25,6 +25,9 @@
 
 - Added an always-available game reset with confirmation and a sun/moon theme button.
 
+- Added a fourth independent gene for smooth and bumpy coats, inspired by the hypothetical
+  fly phenotype catalog. Existing saved offspring resume as smooth carriers.
+
 ### Developer Tests and Notes
 
 - Added genetics, game-rule, persistence, and browser coverage for holding,

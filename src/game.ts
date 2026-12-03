@@ -12,32 +12,28 @@ export const DICE_PER_ROUND = 5;
 export const ROLLS_PER_ROUND = 3;
 export const ROUNDS_PER_GAME = 10;
 
-export type Pair = { id: string; label: string; left: Genotype; right: Genotype };
+export type Pair = { id: string; left: Genotype; right: Genotype };
 
 export const PAIRS: readonly Pair[] = [
   {
     id: "all-mixed",
-    label: "Aa Bb Cc x Aa Bb Cc",
-    left: { A: "Aa", B: "Bb", C: "Cc" },
-    right: { A: "Aa", B: "Bb", C: "Cc" },
+    left: { A: "Aa", B: "Bb", C: "Cc", D: "Dd" },
+    right: { A: "Aa", B: "Bb", C: "Cc", D: "Dd" },
   },
   {
     id: "green-horns",
-    label: "Aa BB Cc x aa Bb Cc",
-    left: { A: "Aa", B: "BB", C: "Cc" },
-    right: { A: "aa", B: "Bb", C: "Cc" },
+    left: { A: "Aa", B: "BB", C: "Cc", D: "Dd" },
+    right: { A: "aa", B: "Bb", C: "Cc", D: "dd" },
   },
   {
     id: "purple-flight",
-    label: "AA Bb CC x AA bb CC",
-    left: { A: "AA", B: "Bb", C: "CC" },
-    right: { A: "AA", B: "bb", C: "CC" },
+    left: { A: "AA", B: "Bb", C: "CC", D: "Dd" },
+    right: { A: "AA", B: "bb", C: "CC", D: "DD" },
   },
   {
     id: "recessive-hunt",
-    label: "Aa Bb Cc x aa bb cc",
-    left: { A: "Aa", B: "Bb", C: "Cc" },
-    right: { A: "aa", B: "bb", C: "cc" },
+    left: { A: "Aa", B: "Bb", C: "Cc", D: "Dd" },
+    right: { A: "aa", B: "bb", C: "cc", D: "dd" },
   },
 ];
 
@@ -90,7 +86,7 @@ export const CONTRACTS: readonly Contract[] = [
   {
     id: "triple-recessive",
     name: "Triple Recessive",
-    description: "At least one aabbcc monster",
+    description: "At least one aabbcc monster, either coat",
     points: 100,
   },
   {
@@ -184,8 +180,8 @@ export function toggleHeld(state: GameState, index: number): GameState {
     ),
   };
 }
-function phenotypeKey(phenotype: Phenotype): string {
-  return `${phenotype.color}-${phenotype.horns}-${phenotype.wings}`;
+export function phenotypeKey(phenotype: Phenotype): string {
+  return `${phenotype.color}-${phenotype.horns}-${phenotype.wings}-${phenotype.bumpy}`;
 }
 export function meetsContract(id: ContractId, offspring: Offspring[]): boolean {
   if (offspring.length !== DICE_PER_ROUND) return false;
@@ -220,7 +216,9 @@ export function meetsContract(id: ContractId, offspring: Offspring[]): boolean {
     case "identical-quintuplets":
       return new Set(genotypes).size === 1;
     case "triple-recessive":
-      return genotypes.includes("aa bb cc");
+      return offspring.some(
+        ({ genotype }) => genotype.A === "aa" && genotype.B === "bb" && genotype.C === "cc",
+      );
     case "crowned-greens":
       return (
         count((monster) => monster.phenotype.color === "green" && monster.phenotype.horns) >= 3
