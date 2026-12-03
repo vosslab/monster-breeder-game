@@ -5,10 +5,9 @@ async function selectAndHatch(page: Page, pair = "mixed"): Promise<void> {
   await page.locator("[data-roll]").click();
 }
 
-async function finishTurn(page: Page): Promise<void> {
+async function finishHatching(page: Page): Promise<void> {
   const roll = page.locator("[data-roll]");
   while (await roll.isVisible()) await roll.click();
-  await page.locator("[data-score]:not([disabled])").first().click();
 }
 
 test("lets a first-hatch Full House score while its opening goal is still short", async ({
@@ -44,6 +43,14 @@ test("lets a first-hatch Full House score while its opening goal is still short"
   await expect(page.locator("[data-turn-heading]")).toBeFocused();
   await expect(page.getByRole("status")).toContainText(/Full House.*65/i);
   await expect(scorecard.getByText("Scored 65 points", { exact: true })).toBeVisible();
+  const openFill = await scorecard
+    .locator(".contract")
+    .filter({ hasText: "Opening Challenge" })
+    .evaluate((card) => getComputedStyle(card).backgroundColor);
+  await expect(scorecard.locator(".contract").filter({ hasText: "Full House" })).not.toHaveCSS(
+    "background-color",
+    openFill,
+  );
   await expect(
     page.getByRole("progressbar", { name: "1 of 2 contracts resolved" }),
   ).toHaveAttribute("value", "1");
@@ -51,7 +58,7 @@ test("lets a first-hatch Full House score while its opening goal is still short"
   await selectAndHatch(page, "focused");
   await page.locator("[data-roll]").click();
   await page.locator("[data-roll]").click();
-  const scratch = page.getByRole("button", { name: /scratch opening challenge.*0 points/i });
+  const scratch = page.getByRole("button", { name: "Scratch · 0 points for Opening Challenge" });
   await scratch.click();
   await expect(page.getByRole("heading", { name: "Round 1 complete!" })).toBeVisible();
   await expect(page.getByText("65 points this round")).toBeVisible();
@@ -152,11 +159,15 @@ test("remains usable at compact and wide viewports and completes a full scorecar
   const roundLabels = new Set<string>();
   const completedRounds: string[] = [];
   const roundComplete = page.getByRole("heading", { name: /^round \d+ complete!$/i });
+  const scorecard = page.getByRole("complementary", { name: "Scorecard" });
+  await page.setViewportSize({ width: 1280, height: 800 });
   for (let turn = 0; turn < 13; turn += 1) {
     const header = await page.locator("[data-round]").innerText();
     roundLabels.add(header.replace(/ · \d+ points$/, ""));
     await selectAndHatch(page);
-    await finishTurn(page);
+    await finishHatching(page);
+    await expect(scorecard).toBeInViewport({ ratio: 1 });
+    await scorecard.locator("[data-score]").first().click();
     if (await roundComplete.isVisible()) {
       await expect(roundComplete).toBeFocused();
       completedRounds.push(await roundComplete.innerText());
@@ -182,7 +193,7 @@ test("remains usable at compact and wide viewports and completes a full scorecar
       await expect(
         page.getByRole("progressbar", { name: /^0 of \d+ contracts resolved$/ }),
       ).toHaveAttribute("value", "0");
-      if (nextRound === 2) await page.setViewportSize({ width: 1280, height: 844 });
+      if (nextRound === 2) await page.setViewportSize({ width: 1280, height: 800 });
     }
     if (await page.locator("[data-final-heading]").isVisible()) break;
   }
@@ -198,6 +209,14 @@ test("remains usable at compact and wide viewports and completes a full scorecar
   const results = page.locator("[data-final-scorecard]");
   await expect(results.getByText("Scratched (0)", { exact: true }).first()).toBeVisible();
   await expect(results.getByText(/^Scored \d+ points$/).first()).toBeVisible();
+  const scratchedFill = await results
+    .locator('[data-status="scratched"]')
+    .first()
+    .evaluate((card) => getComputedStyle(card).backgroundColor);
+  await expect(results.locator('[data-status="fulfilled"]').first()).not.toHaveCSS(
+    "background-color",
+    scratchedFill,
+  );
 });
 
 test("uses the desktop workspace for a full clutch", async ({ page }) => {
@@ -254,6 +273,22 @@ test("uses the desktop workspace for a full clutch", async ({ page }) => {
   expect(geometry.parents.bottom).toBeLessThanOrEqual(geometry.clutch.top);
   expect(geometry.scorecard.left >= geometry.clutch.right).toBe(true);
   expect(geometry.actions.bottom).toBeLessThanOrEqual(geometry.viewportHeight);
+
+  const reroll = page.getByRole("button", { name: "Reroll unheld offspring" });
+  await reroll.click();
+  await page.evaluate(() => {
+    const draws = [0, 0, 0, 0, 0, 0, 0, 0.99, 0, 0.99];
+    let index = 0;
+    Math.random = (): number => draws[index++] ?? 0;
+  });
+  await reroll.click();
+
+  const score = fullHouse.getByRole("button", { name: "Score · 65 points for Full House" });
+  const scratch = opening.getByRole("button", { name: "Scratch · 0 points for Opening Challenge" });
+  await expect(score).toBeFocused();
+  await expect(scratch).toBeVisible();
+  const scoreFill = await score.evaluate((button) => getComputedStyle(button).backgroundColor);
+  await expect(scratch).not.toHaveCSS("background-color", scoreFill);
 });
 
 test("hatches eggs on rolled cards and respects holds and reduced motion", async ({ page }) => {

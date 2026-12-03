@@ -2,6 +2,13 @@
 
 ### Additions and New Features
 
+- Widen the desktop scorecard into two columns after the final hatch so all
+  of the round's contracts and their actions fit in view.
+
+- Give scored contracts a full teal background in the scorecard and final results.
+
+- Use outlined Scratch buttons and move focus to an earned Score button when available.
+
 - Show each parent's allele pairs in a compact pill under its portrait.
 
 - Put small trait illustrations beside the gene labels in contract requirements.

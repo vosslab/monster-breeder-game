@@ -311,34 +311,16 @@ summary:focus-visible {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
 }
 
-.guide,
-.goal,
-.guide-status,
-.guide-hint,
 .round,
-.clutch,
 .match,
 .final-scorecard {
   margin-block-end: var(--space-3);
 }
-.guide p,
-.goal p,
-.guide-status,
-.guide-hint,
 .round,
-.clutch,
 .match,
 .final-scorecard p {
   margin-block: 0.35rem 0;
 }
-.goal,
-.guide-status,
-.guide-hint {
-  padding: var(--space-2) var(--space-3);
-  border-inline-start: 0.35rem solid var(--teal);
-  background: var(--wash);
-}
-.guide-status,
 .match {
   color: var(--success);
   font-weight: 700;
@@ -435,11 +417,23 @@ summary:focus-visible {
   inline-size: 100%;
   margin-block-start: var(--space-2);
 }
+.contract[data-status="open"] button {
+  border-color: var(--plum);
+  background: var(--surface);
+  color: var(--ink);
+}
 .contract[data-status="ready"] {
   border-inline-start-color: var(--success);
 }
 .contract[data-status="fulfilled"] {
   border-inline-start-color: var(--teal);
+  background: color-mix(in srgb, var(--teal) 24%, var(--teal-ink));
+}
+.contract[data-status="fulfilled"] .contract-art {
+  background: none;
+}
+.contract[data-status="fulfilled"] .contract-group {
+  background: color-mix(in srgb, var(--surface), transparent);
 }
 
 .opening-goal {
@@ -866,6 +860,36 @@ summary:focus-visible {
   }
 }
 
+@media (min-width: 64rem) {
+  [data-last-hatch] .layout {
+    grid-template-columns: minmax(0, 1fr) minmax(32rem, 57%);
+  }
+  [data-last-hatch] .play,
+  [data-last-hatch] .scorecard {
+    padding: var(--space-2) var(--gutter);
+  }
+  [data-last-hatch] .scorecard ol {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  [data-last-hatch] .scorecard .contract {
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    line-height: 1.2;
+  }
+  [data-last-hatch] .contract-copy {
+    align-content: start;
+  }
+  [data-last-hatch] .contract-art .monster {
+    max-block-size: 2.75rem;
+  }
+  [data-last-hatch] .offspring .monster {
+    max-block-size: 4rem;
+  }
+  [data-last-hatch] [data-score-shortcut] {
+    display: none;
+  }
+}
+
 .hatch-egg {
   display: none;
 }
@@ -957,9 +981,6 @@ summary:focus-visible {
   .pair,
   .offspring,
   .squares,
-  .goal,
-  .guide-status,
-  .guide-hint,
   .contract {
     border-color: CanvasText;
     box-shadow: none;

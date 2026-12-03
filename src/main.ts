@@ -194,6 +194,7 @@ function updateSquares(pair: Pair): void {
 
 function updateParents(actions: TurnActions): void {
   turnView.dataset.turn = state.turn.kind;
+  turnView.toggleAttribute("data-last-hatch", actions.rollCount === ROLLS_PER_ROUND);
   const pair = selectedPair();
   parentGroup.toggleAttribute("data-locked", !actions.canSelectPair);
   for (const radio of parentGroup.querySelectorAll<HTMLInputElement>("[data-pair]")) {
@@ -273,7 +274,8 @@ function updateOffspring(
     button.disabled = !actions.canHold;
     const label = `Offspring ${index + 1}`;
     const action = die.held ? "Release" : "Hold";
-    button.querySelector("strong")!.textContent = actions.canHold ? action : label;
+    button.querySelector("strong")!.textContent = actions.canHold ? action : `#${index + 1}`;
+    card.querySelector("summary")!.textContent = actions.canHold ? "Inheritance details" : "Traits";
     button.setAttribute("aria-label", actions.canHold ? `${action} offspring ${index + 1}` : label);
     button.setAttribute("aria-pressed", String(die.held));
     card.classList.toggle("held", die.held);
@@ -421,8 +423,14 @@ function updateScorecard(actions: TurnActions): void {
         !result && offspring.length > 0
           ? `<small class="contract-progress">${matched}/${needed} matched</small>`
           : "";
+      const verb = complete ? "Score" : "Scratch";
+      const pointsLabel = `${complete ? points : 0} points`;
+      const actionLabel =
+        actions.rollCount === ROLLS_PER_ROUND
+          ? `${verb} \u00b7 ${pointsLabel}<span class="sr-only"> for ${name}</span>`
+          : `${verb} ${name} \u00b7 ${pointsLabel}`;
       const scoreButton = actions.scoreable.includes(id)
-        ? `<button data-score="${id}" type="button" aria-describedby="contract-${id}">${complete ? `Score ${name} \u00b7 ${points} points` : `Scratch ${name} \u00b7 0 points`}</button>`
+        ? `<button data-score="${id}" type="button" aria-describedby="contract-${id}">${actionLabel}</button>`
         : "";
       return `<li class="contract" data-status="${status}">
         ${contractArtwork(rule, activeLoci(state, contract.round))}
@@ -434,6 +442,13 @@ function updateScorecard(actions: TurnActions): void {
         ${scoreButton}</li>`;
     })
     .join("");
+}
+
+function preferredContractButton(): HTMLButtonElement | null {
+  return (
+    gameHost.querySelector<HTMLButtonElement>('[data-status="ready"] [data-score]') ??
+    gameHost.querySelector<HTMLButtonElement>("[data-score]")
+  );
 }
 
 function showCurrentTurn(): HTMLElement {
@@ -517,7 +532,7 @@ function hatch(): void {
   persist();
   const next = actions.canHold
     ? gameHost.querySelector<HTMLButtonElement>('[data-hold]:not(:disabled)[aria-pressed="false"]')
-    : gameHost.querySelector<HTMLButtonElement>("[data-score]:not(:disabled)");
+    : preferredContractButton();
   (next ?? turnHeading).focus();
   const progress = isOpening(state) ? ` ${slot("[data-intro-progress]").textContent}.` : "";
   announce(`Hatch ${actions.rollCount} of ${ROLLS_PER_ROUND}.${progress}`);
@@ -554,10 +569,7 @@ function handleGameClick(event: MouseEvent): void {
   } else if (button.matches("[data-score-shortcut]")) {
     const id = button.dataset.scoreShortcut;
     if (id) collectScore(id);
-    else {
-      const scoreButton = gameHost.querySelector<HTMLButtonElement>("[data-score]");
-      scoreButton?.focus();
-    }
+    else preferredContractButton()?.focus();
   } else if (button === continueButton) {
     state = continueToNextRound(state);
     showCurrentTurn().focus();
