@@ -1,6 +1,7 @@
 import {
   CONTRACTS,
   availablePairs,
+  boardsForPair,
   createNewGame,
   meetsContract,
   rollUnheld,
@@ -20,6 +21,23 @@ import {
   type Locus,
 } from "./genetics";
 import { clearGame, loadGame, saveGame } from "./save";
+
+const theme = document.querySelector("#theme");
+if (theme instanceof HTMLSelectElement) {
+  const root = document.documentElement;
+  theme.value = root.style.colorScheme || "system";
+  theme.addEventListener("change", () => {
+    const choice = theme.value;
+    const scheme = choice === "light" || choice === "dark" ? choice : "";
+    root.style.colorScheme = scheme;
+    try {
+      if (scheme) localStorage.setItem("monster-yahtzee-theme", scheme);
+      else localStorage.removeItem("monster-yahtzee-theme");
+    } catch {
+      // Keep the selected appearance for this session.
+    }
+  });
+}
 
 const loaded = loadGame();
 let state: GameState = loaded.kind === "saved" ? loaded.game.state : createNewGame();
@@ -86,7 +104,13 @@ function geneBoard(pair: Pair, gene: Locus): string {
 function pairCard(pair: Pair): string {
   const selected = state.selectedPairId === pair.id ? " selected" : "";
   const selectable = state.rollNumber === 0;
-  return `<button class="pair${selected}" data-pair="${pair.id}" type="button" ${selectable ? "" : "disabled"}><span class="pair-monsters">${monsterIcon(pair.left)}${monsterIcon(pair.right)}</span><span>Breeding pair</span><strong>${pair.label}</strong><small>Sets this round's inheritance odds.</small></button>`;
+  const recessiveTraits = { A: "green", B: "hornless", C: "wingless" };
+  const odds = boardsForPair(pair.id).map((board) => {
+    const recessive = board.locus.toLowerCase().repeat(2);
+    const matches = board.cells.filter((cell) => cell.genotype === recessive).length;
+    return `${matches * 25}% ${recessiveTraits[board.locus]}`;
+  });
+  return `<button class="pair${selected}" data-pair="${pair.id}" type="button" ${selectable ? "" : "disabled"}><span class="pair-monsters">${monsterIcon(pair.left)}${monsterIcon(pair.right)}</span><span>Breeding pair</span><strong>${pair.label}</strong><small>${odds.join(" / ")}</small></button>`;
 }
 
 function dieCard(die: Offspring, index: number): string {

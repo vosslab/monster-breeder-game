@@ -3,11 +3,27 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <script>
+      try {
+        const saved = localStorage.getItem("monster-yahtzee-theme");
+        if (saved === "light" || saved === "dark") document.documentElement.style.colorScheme = saved;
+      } catch {
+        // System colors still work when browser storage is unavailable.
+      }
+    </script>
     <meta name="theme-color" content="#6f45c1" />
     <title>Monster Yahtzee</title>
     <link rel="stylesheet" href="style.css" />
   </head>
   <body>
+    <div class="appearance">
+      <label>Theme <select id="theme">
+        <option value="system">System</option>
+        <option value="light">Light</option>
+        <option value="dark">Dark</option>
+      </select></label>
+    </div>
     <main id="game"></main>
     <script type="module" src="main.js"></script>
   </body>

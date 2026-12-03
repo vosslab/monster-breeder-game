@@ -7,7 +7,15 @@
 - Added three independently assorting complete-dominance genes for body color,
   horns, and wings, with three small Punnett squares for probability previews.
 - Added reusable editable SVG phenotypes that combine the visible traits.
+- Redrew the hatchlings with swept horns, scalloped wings, and a tilted grin.
 - Added local browser saves for in-progress games.
+
+- Added the live game link and an illustrated Green Trio walkthrough to the README.
+
+- Offer a triple-recessive parent every round and preview each pair's chances of green,
+  hornless, and wingless offspring before rolling.
+
+- Added a theme selector with system, light, and dark appearance and a saved preference.
 
 ### Developer Tests and Notes
 

@@ -135,7 +135,11 @@ export function boardsForPair(id: string): PunnettBoard[] {
   return boardsFor(pair.left, pair.right);
 }
 export function availablePairs(state: GameState): readonly Pair[] {
-  return [PAIRS[0]!, PAIRS[1 + ((state.round - 1) % 3)]!];
+  const rotatingPair = PAIRS[1 + ((state.round - 1) % 3)]!;
+  const recessivePair = getPair("recessive-hunt");
+  const offers = [PAIRS[0]!, rotatingPair];
+  if (rotatingPair !== recessivePair) offers.push(recessivePair);
+  return offers;
 }
 export function selectPair(state: GameState, pairId: string): GameState {
   if (state.phase !== "choose-pair" && (state.phase !== "rolling" || state.rollNumber !== 0))

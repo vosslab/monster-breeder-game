@@ -1,11 +1,29 @@
-# monster-breeder-game
+# Monster Yahtzee
 
-Monster Yahtzee is a browser game about Mendelian genetics, selective
-breeding, and making the most of a three-roll turn. Each die is a whole
-offspring, sampled from the probabilities of the parents' three independent
-genes.
+Choose parents to set the odds, then roll five monster offspring. In this browser
+dice game, Mendelian genetics helps you decide which monsters to hold and which
+contract to score.
 
-The game has three complete-dominance traits:
+**[Play Monster Yahtzee in your browser](https://vosslab.github.io/monster-breeder-game/)**
+
+<!-- screenshots:begin (managed by screenshot-docs) -->
+![Two green offspring held for Green Trio, with three purple offspring ready to reroll](docs/screenshots/held_roll.webp)
+<!-- screenshots:end -->
+
+## Try for Green Trio
+
+Pick a pair labeled 50% green. Its body-color cross is
+`Aa x aa`, so each offspring has a 1-in-2 chance of being green. The all-heterozygous
+pair, `Aa x Aa`, gives each offspring a 1-in-4 chance.
+
+Roll five offspring. If two are green, click those two to hold them and reroll
+the other three. One more green qualifies for **Green Trio**. You can take its
+20 points now or use a remaining roll to pursue another contract.
+
+## Read the dice
+
+Each replacement offspring inherits one allele from each parent at each of
+three independent genes. The three Punnett squares show the possible outcomes.
 
 | Gene  | Dominant phenotype | Recessive phenotype |
 | ----- | ------------------ | ------------------- |
@@ -13,16 +31,10 @@ The game has three complete-dominance traits:
 | `B/b` | Horns              | No horns            |
 | `C/c` | Wings              | No wings            |
 
-Choose a parent pair at the start of each round. The game shows one small 2 by
-2 Punnett square per gene. Roll five offspring, hold useful results, and reroll
-only the others up to two times. After the final roll, score one unused contract
-or scratch the round. A matching contract can also be scored after either earlier
-roll. Ten rounds complete a game.
-
-The scorecard includes phenotype, genotype, diversity, and recessive-trait
-contracts. A contract may be scored only once. Parent choices determine the
-probability distribution of every replacement offspring, so the genetics drives
-the Yahtzee-style decisions.
+You get up to three rolls per round. Score one unused contract after any roll,
+or scratch it for zero. Ten rounds fill the scorecard. Full House looks for
+three monsters of one appearance and two of another. Identical Quintuplets
+requires all five to match at every gene.
 
 ## Play locally
 
@@ -51,7 +63,10 @@ preview sessions.
 ```
 
 `dist/` is the production artifact for GitHub Pages. The editable monster art
-lives in `src/monsters.svg` and is copied into that artifact during the build.
+lives in [src/monsters.svg](src/monsters.svg) and is copied into that artifact during the build.
+
+See [src/genetics.ts](src/genetics.ts) for how each die samples the three squares and
+[src/game.ts](src/game.ts) for the breeding pairs and contract rules.
 
 ## License
 

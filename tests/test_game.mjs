@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  availablePairs,
+  boardsForPair,
   createNewGame,
+  ROUNDS_PER_GAME,
   meetsContract,
   rollUnheld,
   scoreContract,
@@ -34,6 +37,21 @@ test("parents can be compared until the first roll", () => {
   assert.equal(state.selectedPairId, "green-horns");
   state = rollUnheld(state, () => 0);
   assert.throws(() => selectPair(state, "all-mixed"), /Finish this round/);
+});
+
+test("every round offers a cross with even odds for each recessive trait", () => {
+  for (let round = 1; round <= ROUNDS_PER_GAME; round += 1) {
+    const pairs = availablePairs({ ...createNewGame(), round });
+    assert.ok(
+      pairs.some((pair) =>
+        boardsForPair(pair.id).every(
+          (board) =>
+            board.cells.filter((cell) => cell.genotype === board.locus.toLowerCase().repeat(2))
+              .length === 2,
+        ),
+      ),
+    );
+  }
 });
 
 function monster(A, B, C) {

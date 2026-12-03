@@ -48,3 +48,25 @@ test("the game remains usable on a narrow screen", async ({ page }) => {
   await expect(page.locator("svg.monster").first()).toBeVisible();
   await expect(page.getByRole("heading", { name: "Three small Punnett squares" })).toBeVisible();
 });
+
+test("theme follows the system and remembers a player override", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.goto("/");
+  const theme = page.getByLabel("Theme", { exact: true });
+  const root = page.locator("html");
+  const dark = "rgb(32, 27, 41)";
+  const light = "rgb(248, 242, 231)";
+  await expect(root).toHaveCSS("background-color", dark);
+  await theme.selectOption("light");
+  await expect(root).toHaveCSS("background-color", light);
+  await page.reload();
+  await expect(theme).toHaveValue("light");
+  await expect(root).toHaveCSS("background-color", light);
+  await page.emulateMedia({ colorScheme: "light" });
+  await theme.selectOption("dark");
+  await expect(root).toHaveCSS("background-color", dark);
+  await theme.selectOption("system");
+  await expect(root).toHaveCSS("background-color", light);
+  await page.emulateMedia({ colorScheme: "dark" });
+  await expect(root).toHaveCSS("background-color", dark);
+});
