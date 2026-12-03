@@ -112,6 +112,27 @@ h1 span {
   gap: 0.6rem;
   padding: 0.55rem;
 }
+[data-progress] {
+  position: relative;
+  --tab-color: light-dark(#817687, #a99eb1);
+}
+[data-progress]::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: -1px;
+  top: 22%;
+  bottom: 22%;
+  width: .36rem;
+  border-radius: 0 .25rem .25rem 0;
+  background: var(--tab-color);
+  pointer-events: none;
+}
+[data-progress="1"] { --tab-color: light-dark(#b84c39, #ff9684); }
+[data-progress="2"] { --tab-color: light-dark(#bb662a, #ffa967); }
+[data-progress="3"] { --tab-color: light-dark(#a8790f, #ffd06a); }
+[data-progress="4"] { --tab-color: light-dark(#788521, #ccdb77); }
+[data-progress="5"] { --tab-color: light-dark(#20744b, #74dfab); }
+.contract[data-progress] { padding-inline-start: .85rem; }
 .contract div {
   flex: 1;
 }

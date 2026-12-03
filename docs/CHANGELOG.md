@@ -2,6 +2,8 @@
 
 ### Additions and New Features
 
+- Give contract cards a color-coded edge tab and a matching count based on the scoring rule.
+
 - Removed spotlight scoring. All active genes share one display, with explicit phenotype goals for Hornless Trio, Bumpy Herd, and Green and Hornless.
 
 - Enclose frosted hatchlings in a translucent ice cube sized around their horns and wings.

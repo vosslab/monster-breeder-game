@@ -262,57 +262,73 @@ export function phenotypeKey({ phenotype, genotype }: Offspring): string {
   const expressed = EXTRA_LOCI.filter((locus) => genotype[locus] === locus.toLowerCase().repeat(2));
   return `${phenotype.color}-${phenotype.horns}-${phenotype.wings}-${phenotype.bumpy}-${expressed.join("")}`;
 }
+export function contractProgress(
+  id: ContractId,
+  offspring: Offspring[],
+  opening: CoreLocus[] = [],
+): [number, number] {
+  const count = (predicate: (die: Offspring) => boolean): number =>
+    offspring.filter(predicate).length;
+  switch (id) {
+    case "hornless-trio":
+      return [count((die) => die.genotype.B === "bb"), 3];
+    case "bumpy-herd":
+      return [count((die) => die.phenotype.bumpy), 5];
+    case "green-hornless":
+      return [count((die) => die.phenotype.color === "green" && die.genotype.B === "bb"), 3];
+    case "purple-parade":
+      return [count((die) => die.phenotype.color === "purple"), 5];
+    case "horn-club":
+      return [count((die) => die.phenotype.horns), 5];
+    case "green-trio":
+      return [count((die) => die.phenotype.color === "green"), 3];
+    case "flying-greens":
+      return [count((die) => die.phenotype.color === "green" && die.phenotype.wings), 3];
+    case "flightless-herd":
+      return [count((die) => die.genotype.C === "cc"), 5];
+    case "opening-challenge":
+      return [
+        count(
+          (die) =>
+            opening.length === 2 && opening.every((locus) => openingMatch(locus, die.genotype)),
+        ),
+        3,
+      ];
+    case "triple-recessive":
+      return [
+        Math.max(
+          0,
+          ...offspring.map(
+            ({ genotype }) =>
+              Number(genotype.A === "aa") +
+              Number(genotype.B === "bb") +
+              Number(genotype.C === "cc"),
+          ),
+        ),
+        3,
+      ];
+    case "monster-zoo":
+    case "identical-quintuplets":
+    case "full-house": {
+      const groups = new Map<string, number>();
+      for (const die of offspring) {
+        const key = phenotypeKey(die);
+        groups.set(key, (groups.get(key) ?? 0) + 1);
+      }
+      if (id === "monster-zoo") return [groups.size, 5];
+      const [first = 0, second = 0] = [...groups.values()].sort((a, b) => b - a);
+      if (id === "identical-quintuplets") return [first, 5];
+      return [Math.min(3, first) + Math.min(2, second), 5];
+    }
+  }
+}
 export function meetsContract(
   id: ContractId,
   offspring: Offspring[],
   opening: CoreLocus[] = [],
 ): boolean {
-  if (offspring.length !== DICE_PER_ROUND) return false;
-  const count = (predicate: (monster: Offspring) => boolean): number =>
-    offspring.filter(predicate).length;
-  const phenotypes = offspring.map(phenotypeKey);
-  const frequency = (items: string[]): number[] =>
-    Object.values(
-      items.reduce<Record<string, number>>(
-        (all, item) => ({ ...all, [item]: (all[item] ?? 0) + 1 }),
-        {},
-      ),
-    ).sort((left, right) => left - right);
-  switch (id) {
-    case "hornless-trio":
-      return count((die) => die.genotype.B === "bb") >= 3;
-    case "bumpy-herd":
-      return count((die) => die.phenotype.bumpy) === 5;
-    case "green-hornless":
-      return count((die) => die.phenotype.color === "green" && die.genotype.B === "bb") >= 3;
-    case "purple-parade":
-      return count((monster) => monster.phenotype.color === "purple") === 5;
-    case "horn-club":
-      return count((monster) => monster.phenotype.horns) === 5;
-    case "green-trio":
-      return count((monster) => monster.phenotype.color === "green") >= 3;
-    case "flying-greens":
-      return (
-        count((monster) => monster.phenotype.color === "green" && monster.phenotype.wings) >= 3
-      );
-    case "flightless-herd":
-      return count((monster) => monster.genotype.C === "cc") === 5;
-    case "full-house":
-      return frequency(phenotypes).join(",") === "2,3";
-    case "monster-zoo":
-      return new Set(phenotypes).size === 5;
-    case "identical-quintuplets":
-      return new Set(phenotypes).size === 1;
-    case "triple-recessive":
-      return offspring.some(
-        ({ genotype }) => genotype.A === "aa" && genotype.B === "bb" && genotype.C === "cc",
-      );
-    case "opening-challenge":
-      return (
-        opening.length === 2 &&
-        count((monster) => opening.every((locus) => openingMatch(locus, monster.genotype))) >= 3
-      );
-  }
+  const [matched, needed] = contractProgress(id, offspring, opening);
+  return offspring.length === DICE_PER_ROUND && matched >= needed;
 }
 export function totalScore(state: GameState): number {
   return CONTRACTS.reduce(

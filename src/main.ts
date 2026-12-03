@@ -7,7 +7,7 @@ import {
   activeLoci,
   totalScore,
   ROUNDS_PER_GAME,
-  phenotypeKey,
+  contractProgress,
   availablePairs,
   createNewGame,
   meetsContract,
@@ -15,7 +15,6 @@ import {
   scoreContract,
   selectPair,
   toggleHeld,
-  type Contract,
   type Offspring,
   type GameState,
   type Pair,
@@ -190,43 +189,8 @@ function dieCard(die: Offspring, index: number): string {
   return `<button class="offspring${held}${fresh}" data-die="${index}" type="button" aria-pressed="${die.held}" ${canHold ? "" : "disabled"}><span class="sr-only">${die.held ? "Release" : "Hold"} ${genotypeText(die.genotype)}</span>${phenotypeIcon(die)}<strong>${[phenotype, ...state.extras.filter((locus) => die.genotype[locus] === locus.toLowerCase().repeat(2)).map((locus) => EXTRA_TRAITS[locus])].join(", ")}</strong><small>${roundLabel(die.genotype)}</small>${state.round === 1 && !state.results["opening-challenge"] && matchesChallenge(die) ? "<b class=match>Goal match</b>" : ""}<em>${die.held ? "Held" : "Reroll"}</em></button>`;
 }
 
-function contractProgress(contract: Contract): string {
-  const dice = state.offspring;
-  if (dice.length !== 5) return `Worth ${contract.points} points`;
-  const count = (matches: (die: Offspring) => boolean): number => dice.filter(matches).length;
-  const phenotypes = dice.map(phenotypeKey);
-  switch (contract.id) {
-    case "hornless-trio":
-      return `${count((die) => die.genotype.B === "bb")}/3 hornless`;
-    case "bumpy-herd":
-      return `${count((die) => die.phenotype.bumpy)}/5 bumpy`;
-    case "green-hornless":
-      return `${count((die) => die.phenotype.color === "green" && die.genotype.B === "bb")}/3 green hornless`;
-    case "purple-parade":
-      return `${count((die) => die.phenotype.color === "purple")}/5 purple`;
-    case "horn-club":
-      return `${count((die) => die.phenotype.horns)}/5 horned`;
-    case "green-trio":
-      return `${count((die) => die.phenotype.color === "green")}/3 green`;
-    case "flying-greens":
-      return `${count((die) => die.phenotype.color === "green" && die.phenotype.wings)}/3 flying green`;
-    case "flightless-herd":
-      return `${count((die) => die.genotype.C === "cc")}/5 wingless`;
-    case "full-house":
-      return `${new Set(phenotypes).size} phenotype groups`;
-    case "monster-zoo":
-      return `${new Set(phenotypes).size}/5 distinct phenotypes`;
-    case "identical-quintuplets":
-      return `${Math.max(...phenotypes.map((key) => phenotypes.filter((other) => other === key).length))}/5 matching phenotypes`;
-    case "triple-recessive":
-      return dice.some(
-        ({ genotype }) => genotype.A === "aa" && genotype.B === "bb" && genotype.C === "cc",
-      )
-        ? "Triple recessive found"
-        : "Need one aabbcc";
-    case "opening-challenge":
-      return `${count(matchesChallenge)}/3 matching`;
-  }
+function progressLevel(matched: number, needed: number): number {
+  return Math.ceil((5 * Math.min(matched, needed)) / needed);
 }
 
 function scorecard(): string {
@@ -237,10 +201,16 @@ function scorecard(): string {
       const result = state.results[contract.id];
       const earned = result === "fulfilled" ? contract.points : 0;
       const used = result !== undefined;
-      const possible =
-        state.offspring.length === 5 && meetsContract(contract.id, state.offspring, state.opening);
+      const [matched, needed] = contractProgress(contract.id, state.offspring, state.opening);
+      const possible = matched >= needed;
+      const level = used ? (result === "fulfilled" ? 5 : 0) : progressLevel(matched, needed);
+      const unit =
+        contract.id === "triple-recessive" ? "recessive genes on one monster" : "matching monsters";
+      const status = state.offspring.length
+        ? `${Math.min(matched, needed)}/${needed} ${unit}`
+        : `Worth ${contract.points} points`;
       const enabled = state.offspring.length === 5 && !used;
-      return `<li class="contract${used ? " used" : ""}"><div><strong>${contract.name}</strong><span>${contract.description}</span><small>${used ? `Scored ${earned} points` : contractProgress(contract)}</small></div><button data-score="${contract.id}" type="button" ${enabled ? "" : "disabled"}>${used ? `${earned} points` : possible ? `${contract.points} points` : "Scratch 0"}</button></li>`;
+      return `<li data-progress="${level}" class="contract${used ? " used" : ""}"><div><strong>${contract.name}</strong><span>${contract.description}</span><small>${used ? `Scored ${earned} points` : status}</small></div><button data-score="${contract.id}" type="button" ${enabled ? "" : "disabled"}>${used ? `${earned} points` : possible ? `${contract.points} points` : "Scratch 0"}</button></li>`;
     })
     .join("");
 }
@@ -367,7 +337,7 @@ function guidedRound(pairs: readonly Pair[], pair?: Pair): string {
         ? `<button data-roll class="roll" ${rolled && !replacements ? "disabled" : ""}>${rolled ? `Reroll ${replacements} monster${replacements === 1 ? "" : "s"}` : "Roll five offspring"}</button>`
         : "";
   return `<header><h1>Monster <span>Yahtzee</span></h1><strong>Round 1 of ${ROUNDS_PER_GAME}</strong></header>
-    <section class="play guide"><div class="goal">${goal}<div><p>First breeding challenge</p><h2>Breed 3 monsters: ${state.opening.map((locus) => openingTraits[locus]).join(" and ")}</h2></div></div>
+    <section class="play guide"><div class="goal" data-progress="${progressLevel(matches, 3)}">${goal}<div><p>First breeding challenge</p><h2>Breed 3 monsters: ${state.opening.map((locus) => openingTraits[locus]).join(" and ")}</h2></div></div>
     <div class="guide-status" aria-live="polite"><strong>${matches} of 3 matching</strong> &middot; ${rolled ? `${remaining} rerolls remaining` : "3 rolls available"}</div>
 
     <p>${roundTraits()}</p><p class="guide-hint">${instruction}</p>${pairsView}${boards}${clutch}

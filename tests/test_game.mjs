@@ -3,6 +3,7 @@ import test from "node:test";
 import { genome } from "../src/genetics.ts";
 import {
   roundContracts,
+  contractProgress,
   activeLoci,
   availablePairs,
   boardsForPair,
@@ -164,4 +165,12 @@ test("only a filled scorecard advances the round and deals new genes", () => {
     }
   }
   assert.equal(state.phase, "game-over");
+});
+
+test("full house progress counts only monsters that fit the three and two slots", () => {
+  const a = monster("aa", "bb", "cc"),
+    b = monster("AA", "BB", "CC");
+  assert.deepEqual(contractProgress("full-house", [a, a, a, a, a]), [3, 5]);
+  assert.deepEqual(contractProgress("full-house", [a, a, a, a, b]), [4, 5]);
+  assert.deepEqual(contractProgress("full-house", [a, a, a, b, b]), [5, 5]);
 });
