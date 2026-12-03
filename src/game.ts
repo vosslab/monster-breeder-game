@@ -14,7 +14,6 @@ import {
 
 export const DICE_PER_ROUND = 5;
 export const ROLLS_PER_ROUND = 3;
-export const ROUNDS_PER_GAME = 10;
 
 export type Pair = { id: string; left: Genotype; right: Genotype };
 
@@ -47,6 +46,9 @@ export const PAIRS: readonly Pair[] = [
 ];
 
 export type ContractId =
+  | "feature-trio"
+  | "feature-herd"
+  | "green-specialists"
   | "purple-parade"
   | "horn-club"
   | "green-trio"
@@ -59,6 +61,24 @@ export type ContractId =
   | "crowned-greens";
 export type Contract = { id: ContractId; name: string; description: string; points: number };
 export const CONTRACTS: readonly Contract[] = [
+  {
+    id: "feature-trio",
+    name: "Spotlight Trio",
+    description: "Three monsters expressing the spotlight trait",
+    points: 15,
+  },
+  {
+    id: "feature-herd",
+    name: "Feature Sweep",
+    description: "All five expressing the spotlight trait",
+    points: 50,
+  },
+  {
+    id: "green-specialists",
+    name: "Green Specialists",
+    description: "Three green monsters expressing the spotlight trait",
+    points: 40,
+  },
   { id: "purple-parade", name: "Purple Parade", description: "Five purple monsters", points: 5 },
   { id: "horn-club", name: "Horn Club", description: "Five horned monsters", points: 5 },
   {
@@ -106,6 +126,8 @@ export const CONTRACTS: readonly Contract[] = [
   },
 ];
 
+export const ROUNDS_PER_GAME = CONTRACTS.length;
+
 export type Offspring = { genotype: RoundGenotype; phenotype: Phenotype; held: boolean };
 export type Phase = "choose-pair" | "rolling" | "score" | "game-over";
 export type GameState = {
@@ -115,21 +137,20 @@ export type GameState = {
   phase: Phase;
   selectedPairId?: string;
   offspring: Offspring[];
-  usedContracts: ContractId[];
-  scoredContracts: Partial<Record<ContractId, number>>;
-  score: number;
+  results: Partial<Record<ContractId, "fulfilled" | "scratched">>;
 };
 
-export function createNewGame(): GameState {
+export const GENE_COUNTS = [5, 6, 7, 8] as const;
+export function createNewGame(geneCount = 6): GameState {
+  if (!GENE_COUNTS.some((count) => count === geneCount))
+    throw new Error("Choose a supported gene count.");
   return {
-    extras: [],
+    extras: nextFeatures([], geneCount - 4),
     round: 1,
     rollNumber: 0,
     phase: "choose-pair",
     offspring: [],
-    usedContracts: [],
-    scoredContracts: {},
-    score: 0,
+    results: {},
   };
 }
 export function getPair(id: string): Pair {
@@ -194,7 +215,22 @@ export function phenotypeKey({ phenotype, genotype }: Offspring): string {
   const expressed = EXTRA_LOCI.filter((locus) => genotype[locus] === locus.toLowerCase().repeat(2));
   return `${phenotype.color}-${phenotype.horns}-${phenotype.wings}-${phenotype.bumpy}-${expressed.join("")}`;
 }
-export function meetsContract(id: ContractId, offspring: Offspring[]): boolean {
+export function spotlightCount(
+  offspring: Offspring[],
+  locus: ExtraLocus,
+  greenOnly: boolean,
+): number {
+  return offspring.filter(
+    (die) =>
+      die.genotype[locus] === locus.toLowerCase().repeat(2) &&
+      (!greenOnly || die.phenotype.color === "green"),
+  ).length;
+}
+export function meetsContract(
+  id: ContractId,
+  offspring: Offspring[],
+  spotlight: ExtraLocus,
+): boolean {
   if (offspring.length !== DICE_PER_ROUND) return false;
   const count = (predicate: (monster: Offspring) => boolean): number =>
     offspring.filter(predicate).length;
@@ -208,6 +244,12 @@ export function meetsContract(id: ContractId, offspring: Offspring[]): boolean {
       ),
     ).sort((left, right) => left - right);
   switch (id) {
+    case "feature-trio":
+      return spotlightCount(offspring, spotlight, false) >= 3;
+    case "feature-herd":
+      return spotlightCount(offspring, spotlight, false) === 5;
+    case "green-specialists":
+      return spotlightCount(offspring, spotlight, true) >= 3;
     case "purple-parade":
       return count((monster) => monster.phenotype.color === "purple") === 5;
     case "horn-club":
@@ -236,31 +278,38 @@ export function meetsContract(id: ContractId, offspring: Offspring[]): boolean {
       );
   }
 }
+export function totalScore(state: GameState): number {
+  return CONTRACTS.reduce(
+    (total, contract) => total + (state.results[contract.id] === "fulfilled" ? contract.points : 0),
+    0,
+  );
+}
+
 export function scoreContract(state: GameState, id: ContractId): GameState {
   if ((state.phase !== "rolling" && state.phase !== "score") || state.rollNumber === 0)
     throw new Error("Roll before scoring.");
-  if (state.usedContracts.includes(id)) throw new Error("That contract is already used.");
+  if (state.results[id] !== undefined) throw new Error("That contract is already used.");
   const contract = CONTRACTS.find((candidate) => candidate.id === id);
   if (!contract) throw new Error("Choose a contract on the scorecard.");
-  const usedContracts = [...state.usedContracts, id];
-  const earned = meetsContract(id, state.offspring) ? contract.points : 0;
-  const gameOver = usedContracts.length === ROUNDS_PER_GAME;
+  const results: GameState["results"] = {
+    ...state.results,
+    [id]: meetsContract(id, state.offspring, state.extras[0]!) ? "fulfilled" : "scratched",
+  };
+  const gameOver = Object.keys(results).length === ROUNDS_PER_GAME;
   return {
     ...state,
-    extras: gameOver ? [] : nextFeatures(state.extras),
+    extras: gameOver ? [] : nextFeatures(state.extras, state.extras.length),
     round: gameOver ? state.round : state.round + 1,
     rollNumber: 0,
     phase: gameOver ? "game-over" : "choose-pair",
     selectedPairId: undefined,
     offspring: [],
-    usedContracts,
-    scoredContracts: { ...state.scoredContracts, [id]: earned },
-    score: state.score + earned,
+    results,
   };
 }
 
-function nextFeatures(previous: ExtraLocus[]): ExtraLocus[] {
+function nextFeatures(previous: ExtraLocus[], count: number): ExtraLocus[] {
   const pool = EXTRA_LOCI.filter((locus) => !previous.includes(locus));
   const draw = (): ExtraLocus => pool.splice(Math.floor(Math.random() * pool.length), 1)[0]!;
-  return [draw(), draw()].sort();
+  return Array.from({ length: count }, draw);
 }

@@ -19,8 +19,7 @@ or move on for zero after the last roll. Round two opens the full scorecard.
 
 ## Read the dice
 
-The game draws from 26 features. The tutorial uses the four illustrated genes.
-Each later round adds two randomly selected features, such as quacking or frost.
+Choose 5 to 8 genes before the first roll. Every round pairs the four core genes with a fresh draw from 22 extra traits. The first draw starts in the tutorial. The spotlight trait is the target for Spotlight Trio, Feature Sweep, and Green Specialists.
 All five offspring share that round’s gene set. Rerolling samples fresh alleles
 at those genes. Expressed features appear on the cards and count toward
 Full House and Monster Zoo.
@@ -33,7 +32,7 @@ Full House and Monster Zoo.
 | `D/d` | Smooth coat        | Bumpy coat          |
 
 You get up to three rolls per round. Score one unused contract after any roll,
-or scratch it for zero. Ten rounds fill the scorecard. Full House looks for
+or scratch it for zero. Thirteen rounds fill the scorecard. Full House looks for
 three monsters of one appearance and two of another. Identical Quintuplets
 requires all five to match at every gene.
 

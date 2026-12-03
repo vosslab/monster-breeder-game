@@ -6,13 +6,14 @@ globalThis.localStorage = {
   removeItem: (key) => values.delete(key),
   setItem: (key, value) => values.set(key, value),
 };
-const { createNewGame } = await import("../src/game.ts");
-const { SAVE_KEY, clearGame, loadGame, saveGame } = await import("../src/save.ts");
+const { createNewGame, selectPair, rollUnheld, scoreContract, totalScore } =
+  await import("../src/game.ts");
+const { SAVE_VERSION, SAVE_KEY, clearGame, loadGame, saveGame } = await import("../src/save.ts");
 test("a valid versioned scorecard is restored", () => {
   clearGame();
   const state = createNewGame();
   assert.equal(saveGame(state), true);
-  assert.deepEqual(loadGame(), { kind: "saved", game: { version: 6, state } });
+  assert.deepEqual(loadGame(), { kind: "saved", game: { version: SAVE_VERSION, state } });
 });
 test("invalid local state remains until reset", () => {
   clearGame();
@@ -30,11 +31,11 @@ test("impossible rounds and phenotype mismatches are rejected", () => {
   state.rollNumber = 3;
   state.selectedPairId = "all-mixed";
   state.offspring = Array.from({ length: 5 }, () => ({
-    genotype: { A: "AA", B: "BB", C: "CC" },
-    phenotype: { color: "green", horns: true, wings: true },
+    genotype: { A: "AA", B: "BB", C: "CC", D: "DD" },
+    phenotype: { color: "green", horns: true, wings: true, bumpy: false },
     held: false,
   }));
-  values.set(SAVE_KEY, JSON.stringify({ version: 3, state }));
+  values.set(SAVE_KEY, JSON.stringify({ version: SAVE_VERSION, state }));
   assert.deepEqual(loadGame(), { kind: "invalid" });
 });
 
@@ -58,34 +59,11 @@ test("malformed JSON is invalid and storage reset is safe when unavailable", () 
   globalThis.localStorage.removeItem = removeItem;
 });
 
-test("a held three-gene offspring resumes as a smooth carrier", () => {
-  const state = createNewGame();
-  state.phase = "rolling";
-  state.rollNumber = 1;
-  state.selectedPairId = "all-mixed";
-  state.offspring = Array.from({ length: 5 }, () => ({
-    genotype: { A: "aa", B: "Bb", C: "cc" },
-    phenotype: { color: "green", horns: true, wings: false },
-    held: true,
-  }));
-  values.set(SAVE_KEY, JSON.stringify({ version: 3, state }));
-  const restored = loadGame();
-  assert.equal(restored.kind, "saved");
-  const die = restored.game.state.offspring[0];
-  assert.equal(die.genotype.D, "Dd");
-  assert.equal(die.genotype.Z, undefined);
-  assert.equal(die.phenotype.bumpy, false);
-  assert.equal(die.held, true);
-});
-
-test("previously awarded contract points survive the scoring rebalance", () => {
-  const state = {
-    ...createNewGame(),
-    round: 2,
-    score: 30,
-    usedContracts: ["crowned-greens"],
-    scoredContracts: { "crowned-greens": 30 },
-  };
-  saveGame(state);
-  assert.deepEqual(loadGame().game.state, state);
+test("saved contract outcomes use the catalog reward on reload", () => {
+  const rolled = rollUnheld(selectPair(createNewGame(), "green-horns"), () => 0.99);
+  const scored = scoreContract(rolled, "crowned-greens");
+  saveGame(scored);
+  const restored = loadGame().game.state;
+  assert.deepEqual(restored.results, { "crowned-greens": "fulfilled" });
+  assert.equal(totalScore(restored), 15);
 });

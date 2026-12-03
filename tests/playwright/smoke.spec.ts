@@ -6,11 +6,12 @@ test("first challenge teaches holding and awards the matching contract", async (
     page.getByRole("heading", { name: "Breed 3 green monsters with horns" }),
   ).toBeVisible();
   await expect(page.getByRole("heading", { name: "Contract scorecard" })).toHaveCount(0);
+  await page.getByLabel("Genes per round").selectOption("5");
   await page.locator('[data-pair="green-horns"]').click();
   await page.getByText("Compare the Punnett squares").click();
   await expect(page.locator("table")).toHaveCount(4);
   await page.evaluate(() => {
-    const values = [3, 0, 0, 3, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+    const values = [3, 0, 0, 3, 3, 3, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
     let i = 0;
     Math.random = (): number => (values[i++ % values.length]! + 0.5) / 4;
   });
@@ -27,7 +28,7 @@ test("first challenge teaches holding and awards the matching contract", async (
   });
   await page.getByRole("button", { name: "Reroll 3 monsters" }).click();
   await page.getByRole("button", { name: "Collect 15 points" }).click();
-  await expect(page.getByText("Round 2 of 10")).toBeVisible();
+  await expect(page.getByText("Round 2 of 13")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Contract scorecard" })).toBeVisible();
   await expect(page.locator('[data-score="crowned-greens"]')).toHaveText("15 points");
 });
@@ -45,7 +46,7 @@ test("a missed challenge opens the scorecard on mobile in dark mode", async ({ p
   await page.getByRole("button", { name: "Reroll 5 monsters" }).click();
   await page.screenshot({ path: "/tmp/monster-guide-mobile.png", fullPage: true });
   await page.getByRole("button", { name: "Continue with 0 points" }).click();
-  await expect(page.getByText("Round 2 of 10")).toBeVisible();
+  await expect(page.getByText("Round 2 of 13")).toBeVisible();
 });
 
 test("theme follows the system and remembers a player override", async ({ page }) => {

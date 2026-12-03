@@ -1,9 +1,9 @@
 import {
   CONTRACTS,
+  GENE_COUNTS,
   PAIRS,
   ROUNDS_PER_GAME,
   availablePairs,
-  type ContractId,
   type GameState,
   type Offspring,
   type Phase,
@@ -18,8 +18,9 @@ import {
   type Phenotype,
 } from "./genetics";
 
-export const SAVE_KEY = "monster-yahtzee-v3";
-export type SavedGame = { version: 6; state: GameState };
+export const SAVE_KEY = "monster-yahtzee.game";
+export const SAVE_VERSION = 2;
+export type SavedGame = { version: typeof SAVE_VERSION; state: GameState };
 export type LoadResult =
   | { kind: "empty" }
   | { kind: "invalid" }
@@ -71,44 +72,21 @@ function child(value: unknown, extras: ExtraLocus[]): value is Offspring {
   );
 }
 
-// Completed rows keep the reward they earned before the odds-based rebalance.
-const previousPoints: Record<ContractId, number> = {
-  "purple-parade": 10,
-  "horn-club": 10,
-  "green-trio": 20,
-  "flying-greens": 30,
-  "flightless-herd": 40,
-  "full-house": 40,
-  "monster-zoo": 50,
-  "identical-quintuplets": 75,
-  "triple-recessive": 100,
-  "crowned-greens": 30,
-};
-
-function scoredContracts(
-  value: unknown,
-  usedContracts: ContractId[],
-): value is GameState["scoredContracts"] {
-  if (!record(value)) return false;
-  const keys = Object.keys(value);
-  if (
-    keys.length !== usedContracts.length ||
-    !keys.every((id) => usedContracts.includes(id as ContractId))
-  )
-    return false;
-  return keys.every((id) => {
-    const contract = CONTRACTS.find((candidate) => candidate.id === id);
-    const earned = value[id];
-    return (
-      contract !== undefined &&
-      (earned === 0 || earned === contract.points || earned === previousPoints[contract.id])
-    );
-  });
+function validResults(value: unknown): value is GameState["results"] {
+  return (
+    record(value) &&
+    Object.entries(value).every(
+      ([id, result]) =>
+        CONTRACTS.some((contract) => contract.id === id) &&
+        (result === "fulfilled" || result === "scratched"),
+    )
+  );
 }
 
 function phaseMatchesRound(state: GameState): boolean {
-  const expectedRound =
-    state.phase === "game-over" ? ROUNDS_PER_GAME : state.usedContracts.length + 1;
+  const completed = Object.keys(state.results).length;
+  if ((state.phase === "game-over") !== (completed === ROUNDS_PER_GAME)) return false;
+  const expectedRound = Math.min(completed + 1, ROUNDS_PER_GAME);
   if (state.round !== expectedRound) return false;
   if (state.phase === "choose-pair")
     return (
@@ -131,11 +109,6 @@ function phaseMatchesRound(state: GameState): boolean {
   return state.rollNumber === 3 && state.offspring.length === 5;
 }
 
-function scoreMatches(state: GameState): boolean {
-  const earned = Object.values(state.scoredContracts).reduce((total, value) => total + value, 0);
-  return state.score === earned;
-}
-
 function validState(value: unknown): value is GameState {
   if (
     !record(value) ||
@@ -145,26 +118,21 @@ function validState(value: unknown): value is GameState {
     !integer(value.rollNumber) ||
     value.rollNumber > 3 ||
     !phase(value.phase) ||
-    !integer(value.score) ||
+    !validResults(value.results) ||
     !Array.isArray(value.offspring) ||
     !Array.isArray(value.extras) ||
-    !(value.extras.length === 0 || value.extras.length === 2) ||
+    (value.phase === "game-over"
+      ? value.extras.length !== 0
+      : !GENE_COUNTS.some((count) => count === 4 + (value.extras as unknown[]).length)) ||
     new Set(value.extras).size !== value.extras.length ||
     !value.extras.every((locus) => EXTRA_LOCI.includes(locus)) ||
-    !value.offspring.every((die) => child(die, value.extras as ExtraLocus[])) ||
-    !Array.isArray(value.usedContracts) ||
-    !value.usedContracts.every((id): id is ContractId =>
-      CONTRACTS.some((contract) => contract.id === id),
-    ) ||
-    new Set(value.usedContracts).size !== value.usedContracts.length ||
-    value.usedContracts.length > ROUNDS_PER_GAME ||
-    !scoredContracts(value.scoredContracts, value.usedContracts)
+    !value.offspring.every((die) => child(die, value.extras as ExtraLocus[]))
   )
     return false;
   if (value.selectedPairId !== undefined && !PAIRS.some((pair) => pair.id === value.selectedPairId))
     return false;
   const state = value as GameState;
-  return phaseMatchesRound(state) && scoreMatches(state);
+  return phaseMatchesRound(state);
 }
 export function loadGame(): LoadResult {
   let raw: string | null;
@@ -176,29 +144,7 @@ export function loadGame(): LoadResult {
   if (raw === null) return { kind: "empty" };
   try {
     const saved: unknown = JSON.parse(raw);
-    if (
-      record(saved) &&
-      (saved.version === 3 || saved.version === 4 || saved.version === 5) &&
-      record(saved.state) &&
-      Array.isArray(saved.state.offspring)
-    ) {
-      const extras = saved.state.round === 1 ? [] : EXTRA_LOCI.slice(0, 2);
-      saved.state.extras = extras;
-      for (const die of saved.state.offspring) {
-        if (!record(die) || !record(die.genotype) || !record(die.phenotype))
-          return { kind: "invalid" };
-        if (saved.version === 3 && die.genotype.D === undefined) {
-          die.genotype.D = "Dd";
-          die.phenotype.bumpy = false;
-        }
-        for (const locus of EXTRA_LOCI) {
-          if (!extras.includes(locus)) delete die.genotype[locus];
-          else if (saved.version !== 5) die.genotype[locus] = locus + locus.toLowerCase();
-        }
-      }
-      saved.version = 6;
-    }
-    return record(saved) && saved.version === 6 && validState(saved.state)
+    return record(saved) && saved.version === SAVE_VERSION && validState(saved.state)
       ? { kind: "saved", game: saved as SavedGame }
       : { kind: "invalid" };
   } catch {
@@ -207,7 +153,7 @@ export function loadGame(): LoadResult {
 }
 export function saveGame(state: GameState): boolean {
   try {
-    localStorage.setItem(SAVE_KEY, JSON.stringify({ version: 6, state }));
+    localStorage.setItem(SAVE_KEY, JSON.stringify({ version: SAVE_VERSION, state }));
     return true;
   } catch {
     return false;

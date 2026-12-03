@@ -2,7 +2,11 @@
 
 ### Additions and New Features
 
-- Ranked contract rewards by three-roll completion odds using the best available cross for each category. Previously earned scores carry forward.
+- Choose 5-8 genes per round. Draw featured traits from the first challenge onward and play three additional spotlight contracts.
+
+- Store contract outcomes once and derive points from the current contract catalog. Start fresh with a single prototype save format.
+
+- Ranked contract rewards by three-roll completion odds using the best available cross for each category.
 
 - Added a rotating pair with BB and DD parents that guarantees horned, smooth offspring.
 
