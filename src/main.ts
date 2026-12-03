@@ -3,6 +3,7 @@ import {
   allContracts,
   availablePairs,
   chanceToFinish,
+  continueToNextRound,
   contractProgress,
   createNewGame,
   getPair,
@@ -27,9 +28,10 @@ import {
 import {
   allelePairLabel,
   createPunnettBoard,
+  geneLabel,
   OUTCOME_LABELS,
   phenotypeFor,
-  TRAIT_CATALOG,
+  phenotypeLabel,
   type Genotype,
   type Locus,
   type Phenotype,
@@ -81,9 +83,13 @@ function slot<T extends HTMLElement>(selector: string): T {
 }
 
 const turnView = slot("[data-turn]");
+const header = slot(".game-header");
+const roundCompleteView = slot(".round-complete");
 const finalView = slot("[data-final]");
 const turnHeading = slot("[data-turn-heading]");
+const roundCompleteHeading = slot("#round-complete-title");
 const finalHeading = slot("[data-final-heading]");
+const continueButton = slot<HTMLButtonElement>("[data-continue-round]");
 const parentGroup = slot(".pair-picker");
 const squares = slot<HTMLDetailsElement>(".squares");
 const locusSelect = slot<HTMLSelectElement>("[data-locus]");
@@ -117,7 +123,7 @@ function parentMarkup(
   const alleles = loci
     .map(
       (locus) =>
-        `<span><span class="sr-only">${TRAIT_CATALOG[locus].label} </span>${allelePairLabel(genotype[locus])}</span>`,
+        `<span><span class="sr-only">${geneLabel(locus)} </span><span aria-hidden="true">${locus}: </span>${allelePairLabel(genotype[locus])}</span>`,
     )
     .join(" ");
   return `<span>${portrait(phenotypeFor(displayed))}
@@ -158,7 +164,7 @@ function updateLocusPicker(): void {
   const loci = activeLoci(state);
   const selected = loci.includes(locusSelect.value as Locus) ? locusSelect.value : loci[0];
   locusSelect.innerHTML = loci
-    .map((locus) => `<option value="${locus}">${TRAIT_CATALOG[locus].label}</option>`)
+    .map((locus) => `<option value="${locus}">${geneLabel(locus)}</option>`)
     .join("");
   if (selected) locusSelect.value = selected;
 }
@@ -180,7 +186,7 @@ function updateSquares(pair: Pair): void {
     )
     .join("");
   slot("[data-square-table]").innerHTML = `<table>
-    <caption>${TRAIT_CATALOG[locus].label} outcomes</caption>
+    <caption>${geneLabel(locus)} outcomes</caption>
     <thead><tr><td></td>${board.columns.map((column) => `<th scope="col">${column}</th>`).join("")}</tr></thead>
     <tbody>${rows}</tbody>
   </table>`;
@@ -225,7 +231,7 @@ function traitSummary(phenotype: Partial<Phenotype>): string {
   return activeLoci(state)
     .map((locus) => {
       const outcome = phenotype[locus];
-      return outcome === undefined ? "" : OUTCOME_LABELS[outcome];
+      return outcome === undefined ? "" : phenotypeLabel(locus, outcome);
     })
     .filter(Boolean)
     .join(" / ");
@@ -257,9 +263,10 @@ function updateOffspring(
       card.querySelector("ul")!.innerHTML = activeLoci(state)
         .map((locus) => {
           const outcome = phenotype[locus];
-          return outcome === undefined
+          const genotype = die.genotype[locus];
+          return outcome === undefined || genotype === undefined
             ? ""
-            : `<li><strong>${TRAIT_CATALOG[locus].label}</strong>: ${OUTCOME_LABELS[outcome]}</li>`;
+            : `<li><strong>${geneLabel(locus)}</strong> \u00b7 ${allelePairLabel(genotype)} \u2192 ${OUTCOME_LABELS[outcome]}</li>`;
         })
         .join("");
     }
@@ -290,24 +297,21 @@ function selectedHeading(actions: TurnActions): string {
 
 function updateIntro(actions: TurnActions): void {
   const opening = isOpening(state);
-  const round = getRound(state);
-  const loci = activeLoci(state, round);
+  const loci = activeLoci(state);
   const offspring = state.turn.kind === "rolled" ? state.turn.offspring : [];
   const openingContract = roundContracts(state).find(({ id }) => id === "opening-challenge");
   const [matches, needed] = openingContract ? contractProgress(openingContract, offspring) : [0, 0];
-  slot("[data-round]").textContent =
-    `Round ${round} \u00b7 ${loci.length} genes tested \u00b7 ${totalScore(state)} points`;
   slot("[data-opening-goal]").hidden = !opening;
   if (opening) {
-    const targets = openingTargets(state).map(({ outcome }) => OUTCOME_LABELS[outcome]);
+    const targets = openingTargets(state).map(({ locus, outcome }) =>
+      phenotypeLabel(locus, outcome),
+    );
     slot("[data-intro-title]").textContent = `${needed} hatchlings with ${targets.join(" + ")}`;
   }
   const progress = slot("[data-intro-progress]");
   progress.hidden = !opening || offspring.length === 0;
   progress.textContent = progress.hidden ? "" : `${matches}/${needed} opening matches`;
-  slot("[data-active-families]").textContent = `Trait families: ${loci
-    .map((locus) => TRAIT_CATALOG[locus].label)
-    .join(" / ")}`;
+  slot("[data-active-families]").textContent = `Trait families: ${loci.map(geneLabel).join(" / ")}`;
   turnHeading.textContent = selectedHeading(actions);
 }
 
@@ -380,6 +384,16 @@ function outcomeLabel(contract: Contract): string {
     : "Scratched (0)";
 }
 
+function updateRoundHeader(round: number, contracts: readonly Contract[]): void {
+  const resolved = contracts.filter(({ id }) => state.results[id] !== undefined).length;
+  slot("[data-round]").textContent =
+    `Round ${round} \u00b7 ${activeLoci(state, round).length} genes tested \u00b7 ${totalScore(state)} points`;
+  slot("[data-round-progress-label]").textContent = `${resolved} of ${contracts.length} contracts resolved`;
+  const progress = slot<HTMLProgressElement>("#round-progress");
+  progress.max = contracts.length;
+  progress.value = resolved;
+}
+
 function updateScorecard(actions: TurnActions): void {
   const offspring = state.turn.kind === "rolled" ? state.turn.offspring : [];
   slot("[data-scorecard]").innerHTML = [...roundContracts(state)]
@@ -414,12 +428,13 @@ function updateScorecard(actions: TurnActions): void {
     .join("");
 }
 
-function showCurrentTurn(): void {
+function showCurrentTurn(): HTMLElement {
   const finished = state.turn.kind === "finished";
-  turnView.hidden = finished;
+  const roundComplete = state.turn.kind === "round-complete";
+  header.hidden = finished;
+  turnView.hidden = finished || roundComplete;
+  roundCompleteView.hidden = !roundComplete;
   finalView.hidden = !finished;
-  const actions = getTurnActions(state);
-  updateRollAction(actions);
   if (finished) {
     finalHeading.textContent = `${totalScore(state)} points`;
     slot("[data-final-scorecard]").innerHTML = [...allContracts(state)]
@@ -432,9 +447,27 @@ function showCurrentTurn(): void {
           </li>`,
       )
       .join("");
-    return;
+    return finalHeading;
   }
 
+  const nextRound = getRound(state);
+  const shownRound = roundComplete ? nextRound - 1 : nextRound;
+  const contracts = roundContracts(state, shownRound);
+  updateRoundHeader(shownRound, contracts);
+  if (roundComplete) {
+    const points = contracts
+      .filter(({ id }) => state.results[id] === "fulfilled")
+      .reduce((sum, { points }) => sum + points, 0);
+    roundCompleteHeading.textContent = `Round ${shownRound} complete!`;
+    slot("[data-round-points]").textContent = `${points} points this round`;
+    slot("[data-next-round-genes]").textContent =
+      `Next round tests ${activeLoci(state).length} genes.`;
+    continueButton.textContent = `Continue to round ${nextRound}`;
+    return roundCompleteHeading;
+  }
+
+  const actions = getTurnActions(state);
+  updateRollAction(actions);
   updateLocusPicker();
   updatePairPortraits();
   updateParentDescriptions(isOpening(state));
@@ -444,6 +477,7 @@ function showCurrentTurn(): void {
   updateOffspring(actions, [], false);
   updateIntro(actions);
   updateScorecard(actions);
+  return turnHeading;
 }
 
 function handleGameChange(event: Event): void {
@@ -485,9 +519,9 @@ function collectScore(id: string): void {
   const contract = allContracts(state).find((candidate) => candidate.id === id);
   if (contract === undefined) throw new Error("Choose a displayed contract.");
   state = scoreContract(state, contract.id);
-  showCurrentTurn();
+  const heading = showCurrentTurn();
   persist();
-  (state.turn.kind === "finished" ? finalHeading : turnHeading).focus();
+  heading.focus();
   announce(`${contract.name}. ${outcomeLabel(contract)}.`);
 }
 
@@ -516,6 +550,11 @@ function handleGameClick(event: MouseEvent): void {
       const scoreButton = gameHost.querySelector<HTMLButtonElement>("[data-score]");
       scoreButton?.focus();
     }
+  } else if (button === continueButton) {
+    state = continueToNextRound(state);
+    showCurrentTurn().focus();
+    persist();
+    announce(`Round ${getRound(state)}. ${activeLoci(state).length} genes tested.`);
   } else if (button.matches("[data-new-game]")) {
     restartGame();
   }
@@ -530,6 +569,11 @@ function restartGame(): void {
 }
 
 parentGroup.insertAdjacentHTML("beforeend", availablePairs(state).map(pairMarkup).join(""));
+slot(".celebration-art").innerHTML = [
+  portrait({ A: "purple", C: "winged", L: "leafy" }),
+  portrait({ A: "green", B: "horned", X: "yellow-glow" }),
+  portrait({ A: "purple", Q: "quacking", F: "fuzzy" }),
+].join("");
 gameHost.addEventListener("change", handleGameChange);
 gameHost.addEventListener("click", handleGameClick);
 

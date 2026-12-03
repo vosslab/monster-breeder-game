@@ -71,6 +71,14 @@ export const OUTCOME_LABELS: Record<Outcome, string> = {
   pungent: "Pungent",
 };
 
+export function geneLabel(locus: Locus): string {
+  return `${locus}: ${TRAIT_CATALOG[locus].label}`;
+}
+
+export function phenotypeLabel(locus: Locus, outcome: Outcome): string {
+  return `${locus}: ${OUTCOME_LABELS[outcome]}`;
+}
+
 export type PunnettCell<L extends Locus = Locus> = {
   column: number;
   genotype: GeneGenotype<L>;

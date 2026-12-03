@@ -208,11 +208,13 @@ summary:focus-visible {
 }
 
 .game-header {
-  display: grid;
   gap: var(--space-1);
   padding: clamp(1rem, 2.5vw, 1.75rem) max(var(--gutter), calc((100% - 76rem) / 2));
   background: var(--plum);
   color: var(--plum-ink);
+}
+.game-header:not([hidden]) {
+  display: grid;
 }
 
 .game-header h1,
@@ -226,6 +228,36 @@ summary:focus-visible {
 }
 .game-header p {
   font-size: clamp(1rem, 2vw, 1.18rem);
+}
+
+.round-progress {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--space-2);
+  font-size: 0.88rem;
+}
+.round-progress progress {
+  inline-size: min(7rem, 100%);
+  block-size: 0.55rem;
+}
+@media (forced-colors: none) {
+  .round-progress progress {
+    appearance: none;
+    overflow: clip;
+    border: 1px solid var(--plum-ink);
+    border-radius: 100vw;
+    background: var(--amber-ink);
+  }
+  .round-progress progress::-webkit-progress-bar {
+    background: transparent;
+  }
+  .round-progress progress::-webkit-progress-value {
+    background: var(--amber);
+  }
+  .round-progress progress::-moz-progress-bar {
+    background: var(--amber);
+  }
 }
 
 .layout {
@@ -507,6 +539,9 @@ summary:focus-visible {
   font-weight: 750;
   line-height: 1.25;
 }
+.parent-genotype > span:not(.sr-only) {
+  white-space: nowrap;
+}
 .pair-picker[data-locked] .pair-monsters {
   background: none;
 }
@@ -650,6 +685,41 @@ summary:focus-visible {
   margin: var(--space-3) auto;
 }
 
+.round-complete {
+  max-inline-size: 52rem;
+  background: radial-gradient(ellipse at 50% 48%, var(--wash), var(--surface) 72%);
+  text-align: center;
+}
+.round-complete h2 {
+  font-size: clamp(1.8rem, 5vw, 3rem);
+}
+.celebration-art {
+  display: grid;
+  grid-template-columns: 1fr 1.2fr 1fr;
+  align-items: end;
+  max-inline-size: 36rem;
+  margin-inline: auto;
+}
+.celebration-art .monster {
+  inline-size: 100%;
+}
+.celebration-art .monster:first-child {
+  transform: rotate(-8deg);
+}
+.celebration-art .monster:last-child {
+  transform: rotate(8deg);
+}
+.round-complete p {
+  margin: 0 0 var(--space-2);
+}
+.round-complete [data-round-points] {
+  font-size: 1.3rem;
+  font-weight: 750;
+}
+.round-complete button {
+  margin-block-start: var(--space-1);
+}
+
 @media (max-width: 51.99rem) {
   .final-scorecard {
     padding-inline: var(--panel-inset);
@@ -696,13 +766,16 @@ summary:focus-visible {
 
   .game-header {
     grid-template-columns: minmax(0, 1fr) auto;
-    align-items: end;
+    align-items: center;
     gap: var(--space-3);
     padding-block: var(--space-3);
     padding-inline: max(var(--gutter), calc((100% - 90rem) / 2));
   }
   .game-header .round {
     text-align: end;
+  }
+  .round-progress {
+    justify-content: flex-end;
   }
 
   .layout {

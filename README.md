@@ -7,29 +7,35 @@ every hold matters, and a perfectly timed reroll can turn a weird little clutch 
 
 [Hatch your first clutch](#your-first-clutch) | [Meet the monsters](#meet-the-monsters)
 
-## See the clutch change
+## From parents to hatchlings
 
-Meet four illustrated hatchlings from the game's own artwork, then watch two held hatchlings help
-land a Full House in a real turn.
+The opening screen shows how many genes are tested, each parent's genotype, and the two
+contracts you can aim for. The hatch preview shows five spotted eggs cracking open.
+
+<details open>
+<summary>Opening screen and hatch animation</summary>
 
 <!-- screenshots:begin (managed by screenshot-docs) -->
-![Four illustrated monsters, including a glowing duck-billed hatchling in an ice cube](docs/screenshots/hatchery_lineup.webp)
+![Three illustrated parent pairs with their genotypes and odds, above the opening contracts](docs/screenshots/choose_parents.webp)
 ![Five spotted eggs wobble, split open, and reveal purple and green monsters](docs/screenshots/egg_hatch.webp)
-![The wide hatchery view with three held hatchlings, parent odds, and a ready score action](docs/screenshots/held_roll.webp)
 <!-- screenshots:end -->
+
+</details>
 
 ## Your first clutch
 
-The demo starts with Mixed parents and a Purple + Hornless opening goal. Its first hatch has two
-purple hornless offspring, one purple horned offspring, and two green horned offspring. Hold the
-purple hornless pair, reroll the other three, and the next hatch adds a third purple hornless
-offspring alongside two green horned siblings. Both contracts are ready, and the demo cashes in
-Full House for 65 points.
+1. Choose **Mixed**, **Recessive**, or **Focused**. Check the genotypes under the portraits,
+   or open **Compare inheritance** to see a Punnett square for one gene.
+2. Select **Hatch five offspring**. Hold the hatchlings that fit your target and reroll the rest.
+   You get up to three hatches per turn.
+3. Collect a contract marked **Ready to score** as soon as it matches. After the last hatch,
+   you can scratch an open contract to move on.
 
-[Replay the turn](docs/screenshots/hold_and_hatch_demo.webp) | [See the scored Full House](docs/screenshots/scored_full_house.webp)
+In the example turn, Mixed parents hatch two purple hornless offspring. Hold those two and
+reroll the other three. The next clutch completes the opening goal and a Full House. Scoring
+Full House earns 65 points.
 
-Each clutch has up to three hatches. Look at the parent odds, hold the offspring that fit your
-contract, and reroll the rest. Collect any ready contract as soon as it appears.
+[See an active turn](docs/screenshots/held_roll.webp) | [Replay the example](docs/screenshots/hold_and_hatch_demo.webp) | [See the scored Full House](docs/screenshots/scored_full_house.webp)
 
 Each round deals a shared roster of two, three, four, then five trait families from the same
 16-family catalog. Every family is equally eligible. That means compatible outcomes such as Quacky
@@ -53,13 +59,15 @@ preview with Node, npm, and Python 3.
 PORT=8123 ./run_web_server.sh
 ```
 
-Open `http://localhost:8123/`. Keep the same port to keep the same browser save between previews.
+Open `http://localhost:8123/`, choose a pair, and hatch your first clutch. Keep the same port
+to keep the same browser save between previews.
 
 ## Meet the monsters
 
-The in-game cards and the [phenotype atlas](docs/screenshots/monster-contact-sheet.webp) share the
-editable [src/monsters.svg](src/monsters.svg) artwork. The atlas displays individual outcomes and
-sample clutches. Regenerate it after changing art or portrait composition.
+The [illustrated lineup](docs/screenshots/hatchery_lineup.webp), in-game cards, and
+[phenotype atlas](docs/screenshots/monster-contact-sheet.webp) share the editable
+[src/monsters.svg](src/monsters.svg) artwork. The atlas displays individual outcomes and sample
+clutches. Regenerate it after changing art or portrait composition.
 
 ```sh
 node devel/render_phenotype_atlas.mjs
@@ -83,30 +91,30 @@ Use these when you want to look behind the cards.
 
 ### Trait families
 
-Each selected family contributes one visible outcome. Compatible families combine on the same
-monster.
+Each tested gene keeps the same letter across rounds and contributes one visible outcome.
+Compatible traits combine on the same monster.
 
-| Family | Outcomes |
-| --- | --- |
-| Body color | Purple, green |
-| Horns | Horned, hornless |
-| Wings | Winged, wingless |
-| Skin texture | Smooth, bumpy |
-| Limbs | Straight limbs, crooked limbs |
-| Coat | Bare, fuzzy |
-| Finish | Plain, waxy, gooey |
-| Build | Light, hefty |
-| Frost | Unfrosted, icy |
-| Markings | Unmarked, leafy markings |
-| Eyes | Regular eyes, wide eyes |
-| Prickles | Unprickly, prickly |
-| Voice | Quiet, quacky |
-| Heat | Mild, spicy |
-| Glow | Unlit, yellow glow |
-| Odor | Unscented, pungent |
+| Gene | Family | Outcomes |
+| --- | --- | --- |
+| A | Body color | Purple, green |
+| B | Horns | Horned, hornless |
+| C | Wings | Winged, wingless |
+| D | Skin texture | Smooth, bumpy |
+| E | Limbs | Straight limbs, crooked limbs |
+| F | Coat | Bare, fuzzy |
+| T | Finish | Plain, waxy, gooey |
+| H | Build | Light, hefty |
+| I | Frost | Unfrosted, icy |
+| L | Markings | Unmarked, leafy |
+| N | Eyes | Regular eyes, wide eyes |
+| P | Prickles | Unprickly, prickly |
+| Q | Voice | Quiet, quacky |
+| S | Heat | Mild, spicy |
+| X | Glow | Unlit, yellow glow |
+| Y | Odor | Unscented, pungent |
 
-Plain is dominant to waxy, and waxy is dominant to gooey. The other families use one dominant and
-one recessive visible outcome.
+For Finish, plain (`T`) is dominant to waxy (`w`), and waxy is dominant to gooey (`g`).
+The other families use one dominant and one recessive visible outcome.
 
 ### Scorecard
 

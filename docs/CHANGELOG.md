@@ -2,6 +2,12 @@
 
 ### Additions and New Features
 
+- Show contract progress during play and an illustrated round completion screen
+  with the points earned and the next round's gene count.
+
+- Use the same gene letters on parent genotypes, hatchling traits, inheritance
+  comparisons, and contract targets.
+
 - Show each parent's genotype under its portrait for the genes tested in the
   current round.
 
@@ -58,6 +64,11 @@
   scorecard capture script, which depended on retired die controls.
 
 ### Developer Tests and Notes
+
+- Refresh the README and gameplay captures to show parent genotypes, gene
+  letters, hatching, and the current contract states.
+
+- Slow the README hatch preview to half speed and repeat it every five seconds.
 
 - Added a tightly cropped animated WebP of the first hatch to the README.
   Reproduce it with `node devel/capture_hatchery.mjs --hatch`.

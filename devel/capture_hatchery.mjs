@@ -1,8 +1,9 @@
 /**
- * Capture the README's deterministic 16:10 mid-turn hatchery view.
+ * Capture the README's parent picker, hatch animation, and scoring example.
  *
  * Usage:
  *   node devel/capture_hatchery.mjs [url] [webp-output]
+ *   node devel/capture_hatchery.mjs --parents [url] [webp-output]
  *   node devel/capture_hatchery.mjs --demo [url] [webp-output]
  *   node devel/capture_hatchery.mjs --hatch [url] [webp-output]
  *
@@ -27,15 +28,18 @@ const dist = resolve(root, "dist");
 const argumentsAfterNode = process.argv.slice(2);
 const demo = argumentsAfterNode[0] === "--demo";
 const hatch = argumentsAfterNode[0] === "--hatch";
+const parents = argumentsAfterNode[0] === "--parents";
 const [suppliedUrl, suppliedOutput] =
-  demo || hatch ? argumentsAfterNode.slice(1) : argumentsAfterNode;
+  demo || hatch || parents ? argumentsAfterNode.slice(1) : argumentsAfterNode;
 const output = resolve(
   suppliedOutput ??
     (hatch
       ? "/tmp/monster_yahtzee_egg_hatch.webp"
       : demo
         ? "/tmp/monster_yahtzee_hold_and_hatch_demo.webp"
-        : "/tmp/monster_yahtzee_held_roll.webp"),
+        : parents
+          ? "/tmp/monster_yahtzee_choose_parents.webp"
+          : "/tmp/monster_yahtzee_held_roll.webp"),
 );
 if (extname(output) !== ".webp") throw new Error("Capture output must use a .webp filename.");
 const run = promisify(execFile);
@@ -79,7 +83,6 @@ async function setRandomDraws(page, draws) {
 
 async function captureStatic(page) {
   await page.locator('[data-pair="mixed"]').check();
-  await page.getByText("Compare inheritance", { exact: true }).click();
   await setRandomDraws(page, [0, 0.99, 0, 0.99, 0, 0.99, 0.99, 0, 0.99, 0]);
   await page.locator("[data-roll]").click();
   for (const index of [0, 1, 2]) await page.locator(`[data-hold="${index}"]`).click();
@@ -90,6 +93,10 @@ async function captureStatic(page) {
   if (!(await page.locator("[data-score-shortcut]").isVisible()))
     throw new Error("Expected an available score action.");
   await page.evaluate(() => scrollTo(0, 0));
+  await saveStill(page);
+}
+
+async function saveStill(page) {
   const screenshot = await page.screenshot({ type: "png" });
   execFileSync("cwebp", ["-quiet", "-q", "90", "-o", output, "--", "-"], { input: screenshot });
 }
@@ -100,10 +107,7 @@ async function captureDemo(page) {
   const sourceFrame = (number) => join(frameDirectory, `source-${number}.png`);
   const captureFrame = async (number) => {
     await page.evaluate(() => scrollTo({ top: 0, behavior: "instant" }));
-    await page.screenshot({
-      path: sourceFrame(number),
-      clip: { x: 0, y: 0, width: 1600, height: 720 },
-    });
+    await page.screenshot({ path: sourceFrame(number) });
     await run("magick", [sourceFrame(number), "-resize", "1200x", frame(number)]);
   };
   try {
@@ -190,6 +194,9 @@ async function captureHatch(page) {
       (_, index) => index * framePeriod,
     );
     times.push(duration);
+    const eggHold = 1000;
+    const slowDown = 2;
+    const resultHold = Math.max(500, 5000 - eggHold - Math.round(duration * slowDown));
     const frames = [];
     for (const [index, time] of times.entries()) {
       await page.evaluate((elapsed) => {
@@ -197,9 +204,15 @@ async function captureHatch(page) {
       }, time);
       const png = join(frameDirectory, `hatch-${index}.png`);
       await page.screenshot({ path: png, clip });
-      frames.push("-d", String(index === times.length - 1 ? 950 : times[index + 1] - time), png);
+      const frameDuration =
+        index === times.length - 1
+          ? resultHold
+          : Math.round(times[index + 1] * slowDown) -
+            Math.round(time * slowDown) +
+            (index === 0 ? eggHold : 0);
+      frames.push("-d", String(frameDuration), png);
     }
-    await run("img2webp", ["-loop", "1", "-lossy", "-q", "90", ...frames, "-o", output]);
+    await run("img2webp", ["-loop", "0", "-lossy", "-q", "90", ...frames, "-o", output]);
   } finally {
     await rm(frameDirectory, { force: true, recursive: true });
   }
@@ -211,7 +224,7 @@ try {
   const page = await browser.newPage({
     colorScheme: "dark",
     reducedMotion: hatch ? "no-preference" : "reduce",
-    viewport: hatch ? { width: 1280, height: 800 } : { width: 1600, height: 1000 },
+    viewport: hatch || parents ? { width: 1280, height: 800 } : { width: 1600, height: 1000 },
   });
   await page.addInitScript(() => {
     const draws = [0, 0, 0, 0.99, 0, 0.99, 0, 0.99, 0.99, 0, 0.99, 0];
@@ -222,7 +235,10 @@ try {
   await page.evaluate(() => document.fonts.ready);
   if (hatch) await captureHatch(page);
   else if (demo) await captureDemo(page);
-  else await captureStatic(page);
+  else if (parents) {
+    await page.getByRole("radio", { name: "Focused" }).waitFor();
+    await saveStill(page);
+  } else await captureStatic(page);
   process.stdout.write(`Captured ${output} from ${url}\n`);
 } finally {
   if (browser) await browser.close();

@@ -66,7 +66,8 @@ function validOffspring(value: unknown, state: GameState): value is Offspring {
 
 function validTurn(value: unknown, state: GameState): boolean {
   if (!record(value)) return false;
-  if (value.kind === "choosing" || value.kind === "finished") return hasKeys(value, ["kind"]);
+  if (value.kind === "choosing" || value.kind === "round-complete" || value.kind === "finished")
+    return hasKeys(value, ["kind"]);
   if (value.kind === "ready")
     return hasKeys(value, ["kind", "pairId"]) && typeof value.pairId === "string";
   if (value.kind !== "rolled") return false;
@@ -116,6 +117,10 @@ function validState(value: unknown): value is GameState {
   const complete = CONTRACTS.every((contract) => state.results[contract.id] !== undefined);
   if (complete !== (state.turn.kind === "finished")) return false;
   const { turn } = state;
+  if (turn.kind === "round-complete")
+    return round > 1 && CONTRACTS.every(
+      (contract) => contract.round !== round || state.results[contract.id] === undefined,
+    );
   if (turn.kind === "ready") return availablePairs(state).some(({ id }) => id === turn.pairId);
   return offspringAreReachable(state);
 }

@@ -65,7 +65,7 @@ test("keeps selected family information, comparison, and holds stable through a 
 
   const focused = page.getByRole("radio", { name: "Focused" });
   await expect(focused).toHaveAccessibleDescription(
-    /Left parent genotype\. Body color AA Horns Bb Right parent genotype\. Body color AA Horns bb/,
+    /Left parent genotype\. A: Body color AA B: Horns Bb Right parent genotype\. A: Body color AA B: Horns bb/,
   );
   await focused.focus();
   await page.keyboard.press("Space");
@@ -76,17 +76,13 @@ test("keeps selected family information, comparison, and holds stable through a 
   const locusNode = await locus.elementHandle();
   await page.getByText("Compare inheritance").click();
   await expect(comparison.locator("table")).toBeVisible();
-  await expect(locus.locator("option")).toHaveCount(2);
+  await expect(locus.locator("option")).toHaveText(["A: Body color", "B: Horns"]);
 
   await page.locator("[data-roll]").click();
   await expect(page.locator("[data-hold]")).toHaveCount(5);
-  await expect(
-    page.locator("#genotype-focused-left").getByText("Horns Bb", { exact: true }),
-  ).toBeVisible();
-  await expect(
-    page.locator("#genotype-focused-right").getByText("Horns bb", { exact: true }),
-  ).toBeVisible();
-  await expect(page.locator(".offspring").first()).toContainText(/Body color|Horns/);
+  await expect(page.locator("#genotype-focused-left").getByText(/B: Bb$/)).toBeVisible();
+  await expect(page.locator("#genotype-focused-right").getByText(/B: bb$/)).toBeVisible();
+  await expect(page.locator("[data-trait-summary]").first()).toHaveText("A: Purple / B: Horned");
   const held = page.locator("[data-hold='0']");
   const heldNode = await held.elementHandle();
   await held.click();

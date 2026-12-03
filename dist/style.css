@@ -507,6 +507,9 @@ summary:focus-visible {
   font-weight: 750;
   line-height: 1.25;
 }
+.parent-genotype > span:not(.sr-only) {
+  white-space: nowrap;
+}
 .pair-picker[data-locked] .pair-monsters {
   background: none;
 }

@@ -3,6 +3,7 @@ import {
   LOCI,
   OUTCOME_LABELS,
   phenotypeFor,
+  phenotypeLabel,
   randomIndex,
   sampleRoundGenotype,
   TRAIT_CATALOG,
@@ -70,6 +71,7 @@ export type Turn =
   | { kind: "choosing" }
   | { kind: "ready"; pairId: PairId }
   | { kind: "rolled"; pairId: PairId; rollNumber: 1 | 2 | 3; offspring: readonly Offspring[] }
+  | { kind: "round-complete" }
   | { kind: "finished" };
 export type GameState = {
   roundLoci: readonly (readonly Locus[])[];
@@ -104,7 +106,7 @@ function target(locus: Locus, index: number): Target {
 }
 
 function label(value: Target): string {
-  return `${TRAIT_CATALOG[value.locus].label}: ${OUTCOME_LABELS[value.outcome]}`;
+  return phenotypeLabel(value.locus, value.outcome);
 }
 
 export function openingTargets(state: GameState): Opening {
@@ -142,7 +144,7 @@ function traitContract(id: ContractId, loci: readonly Locus[]): Contract {
     return resolved(
       id,
       `${OUTCOME_LABELS[value.outcome]} Trio`,
-      `At least three ${OUTCOME_LABELS[value.outcome].toLowerCase()} monsters`,
+      `At least three monsters with ${label(value)}`,
       {
         kind: "match",
         targets: [value],
@@ -161,7 +163,7 @@ function traitContract(id: ContractId, loci: readonly Locus[]): Contract {
     return resolved(
       id,
       `${OUTCOME_LABELS[value.outcome]} Herd`,
-      `Five ${OUTCOME_LABELS[value.outcome].toLowerCase()} monsters`,
+      `Five monsters with ${label(value)}`,
       {
         kind: "all",
         target: value,
@@ -176,7 +178,7 @@ function traitContract(id: ContractId, loci: readonly Locus[]): Contract {
     return resolved(
       id,
       `${OUTCOME_LABELS[targets[0]!.outcome]} and ${OUTCOME_LABELS[targets[1]!.outcome]}`,
-      "At least three monsters matching both traits",
+      `At least three monsters matching ${targets.map(label).join(" and ")}`,
       {
         kind: "match",
         targets,
@@ -444,8 +446,17 @@ export function scoreContract(state: GameState, id: ContractId): GameState {
     ...state.results,
     [id]: meetsContract(contract, turn.offspring) ? "fulfilled" : "scratched",
   };
-  const complete = CONTRACTS.every((base) => results[base.id] !== undefined);
-  return { ...state, results, turn: { kind: complete ? "finished" : "choosing" } };
+  const roundComplete = CONTRACTS.every(
+    (base) => base.round !== contract.round || results[base.id] !== undefined,
+  );
+  if (!roundComplete) return { ...state, results, turn: { kind: "choosing" } };
+  const kind = contract.round === ROUNDS_PER_GAME ? "finished" : "round-complete";
+  return { ...state, results, turn: { kind } };
+}
+
+export function continueToNextRound(state: GameState): GameState {
+  if (state.turn.kind !== "round-complete") throw new Error("Finish the round before continuing.");
+  return { ...state, turn: { kind: "choosing" } };
 }
 
 export function totalScore(state: GameState): number {
