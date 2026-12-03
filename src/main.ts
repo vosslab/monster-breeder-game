@@ -83,11 +83,6 @@ let focusTarget: string | undefined;
 const bodyShapes: Partial<Record<keyof typeof EXTRA_TRAITS, string>> = {
   X: "translate(12 11) scale(.82)",
   I: "translate(13 22) scale(.78)",
-  K: "translate(19 18) skewX(-13) scale(.89 .83)",
-  M: "translate(1 44) scale(.98 .62)",
-  O: "translate(33 1) scale(.49 1)",
-  T: "translate(13 7) rotate(-15 64 70) scale(.84)",
-  Z: "translate(34 12) skewX(-16) scale(.76 .86)",
 };
 function phenotypeIcon(die: Offspring): string {
   const active = coreForRound(state.round, state.opening);

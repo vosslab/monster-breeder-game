@@ -2,6 +2,16 @@
 
 ### Additions and New Features
 
+- Added a full phenotype contact sheet covering all 224 active visual combinations.
+
+- Gave Crooked Limbs long zigzag arms and Hefty oversized red boxing gloves.
+
+- Removed Grooved and Uneven Markings from the gene pool and monster art.
+
+- Enlarged the Spicy flame and Wide Eyes silhouette for small monster cards.
+
+- Removed Jerky Gait, Curved Back, Squishy, Slender Build, Rust Spots, Zippy, and Wobbly Gait from the gene pool and monster art.
+
 - Exaggerated inherited silhouettes, including a fleece ruff, dripping slime, a broad duck bill, and squashed and stilt-like body proportions.
 
 - Give contract cards a color-coded edge tab and a matching count based on the scoring rule.

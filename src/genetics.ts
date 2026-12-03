@@ -5,23 +5,14 @@ export const EXTRA_TRAITS = {
   G: "Gooey",
   H: "Hefty",
   I: "Frosted",
-  J: "Jerky gait",
-  K: "Curved back",
   L: "Leafy markings",
-  M: "Squishy",
   N: "Wide eyes",
-  O: "Slender build",
   P: "Prickly",
   Q: "Quacking",
-  R: "Rust spots",
   S: "Spicy scent",
-  T: "Wobbly gait",
-  U: "Uneven markings",
-  V: "Grooved",
   W: "Waxy",
   X: "Yellow glow",
   Y: "Pungent",
-  Z: "Zippy",
 } as const;
 export type Locus = (typeof CORE_LOCI)[number] | keyof typeof EXTRA_TRAITS;
 export type Allele = Locus | Lowercase<Locus>;

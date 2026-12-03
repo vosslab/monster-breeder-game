@@ -12,7 +12,7 @@ test("four independent heterozygous loci produce the 1:2:1 product distribution"
         for (let D = 0; D < 4; D++) {
           const values = [(A + 0.5) / 4, (B + 0.5) / 4, (C + 0.5) / 4, (D + 0.5) / 4];
           const offspring = sampleGenotype(parent, parent, () => values.shift() ?? 0.99);
-          assert.equal(Object.keys(offspring).length, 26);
+          assert.deepEqual(Object.keys(offspring), LOCI);
           assert.ok(
             LOCI.slice(4).every((locus) => offspring[locus] === locus.toLowerCase().repeat(2)),
           );
