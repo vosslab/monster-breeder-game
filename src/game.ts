@@ -1,369 +1,456 @@
 import {
-  boardsFor,
-  CORE_LOCI,
-  type Locus,
-  EXTRA_LOCI,
-  type ExtraLocus,
-  type RoundGenotype,
-  genome,
+  createPunnettBoard,
+  LOCI,
+  OUTCOME_LABELS,
   phenotypeFor,
-  sampleGenotype,
-  type Genotype,
-  type Phenotype,
-  type PunnettBoard,
+  randomIndex,
+  sampleRoundGenotype,
+  TRAIT_CATALOG,
 } from "./genetics";
+import type { Genotype, Locus, Outcome, Phenotype, RoundGenotype } from "./genetics";
 
 export const DICE_PER_ROUND = 5;
 export const ROLLS_PER_ROUND = 3;
+export const ROUND_FAMILY_COUNTS = [2, 3, 4, 5] as const;
+export const ROUNDS_PER_GAME = ROUND_FAMILY_COUNTS.length;
 
-export type Pair = { id: string; left: Genotype; right: Genotype };
-
-export const PAIRS: readonly Pair[] = [
-  {
-    id: "all-mixed",
-    left: genome({ A: "Aa", B: "Bb", C: "Cc", D: "Dd" }),
-    right: genome({ A: "Aa", B: "Bb", C: "Cc", D: "Dd" }),
-  },
-  {
-    id: "green-horns",
-    left: genome({ A: "Aa", B: "BB", C: "Cc", D: "Dd" }),
-    right: genome({ A: "aa", B: "Bb", C: "Cc", D: "dd" }, "recessive"),
-  },
-  {
-    id: "purple-flight",
-    left: genome({ A: "AA", B: "Bb", C: "CC", D: "Dd" }, "dominant"),
-    right: genome({ A: "AA", B: "bb", C: "CC", D: "DD" }, "dominant"),
-  },
-  {
-    id: "horns-smooth",
-    left: genome({ A: "aa", B: "BB", C: "Cc", D: "dd" }),
-    right: genome({ A: "Aa", B: "bb", C: "cc", D: "DD" }),
-  },
-  {
-    id: "recessive-hunt",
-    left: genome({ A: "Aa", B: "Bb", C: "Cc", D: "Dd" }),
-    right: genome({ A: "aa", B: "bb", C: "cc", D: "dd" }, "recessive"),
-  },
-];
-
+export type PairId = "mixed" | "recessive" | "focused";
+export type Pair = { id: PairId; left: Genotype; right: Genotype };
 export type ContractId =
+  | "opening-challenge"
+  | "full-house"
   | "hornless-trio"
-  | "bumpy-herd"
-  | "green-hornless"
   | "purple-parade"
   | "horn-club"
   | "green-trio"
+  | "green-hornless"
   | "flying-greens"
   | "flightless-herd"
-  | "full-house"
-  | "monster-zoo"
-  | "identical-quintuplets"
   | "triple-recessive"
-  | "opening-challenge";
+  | "bumpy-herd"
+  | "monster-zoo"
+  | "identical-quintuplets";
+
+export type Target = { locus: Locus; outcome: Outcome };
+export type Opening = readonly [Target, Target];
+type MatchRule = { kind: "match"; targets: readonly Target[]; needed: number };
+type AllRule = { kind: "all"; target: Target };
+type TraitsRule = { kind: "traits"; targets: readonly Target[] };
+type WholeRule = { kind: "full-house" | "monster-zoo" | "identical-quintuplets" };
+export type ContractRule = MatchRule | AllRule | TraitsRule | WholeRule;
 export type Contract = {
   id: ContractId;
   name: string;
   description: string;
   points: number;
   round: number;
+  rule: ContractRule;
 };
-export const CONTRACTS: readonly Contract[] = [
-  {
-    id: "hornless-trio",
-    round: 2,
-    name: "Hornless Trio",
-    description: "At least three hornless monsters",
-    points: 15,
-  },
-  {
-    id: "bumpy-herd",
-    round: 4,
-    name: "Bumpy Herd",
-    description: "Five bumpy monsters",
-    points: 50,
-  },
-  {
-    id: "green-hornless",
-    round: 3,
-    name: "Green and Hornless",
-    description: "At least three green hornless monsters",
-    points: 40,
-  },
-  {
-    id: "purple-parade",
-    round: 2,
-    name: "Purple Parade",
-    description: "Five purple monsters",
-    points: 5,
-  },
-  { id: "horn-club", round: 2, name: "Horn Club", description: "Five horned monsters", points: 5 },
-  {
-    id: "green-trio",
-    round: 2,
-    name: "Green Trio",
-    description: "At least three green monsters",
-    points: 15,
-  },
-  {
-    id: "flying-greens",
-    round: 3,
-    name: "Flying Greens",
-    description: "At least three green winged monsters",
-    points: 25,
-  },
-  {
-    id: "flightless-herd",
-    round: 3,
-    name: "Flightless Herd",
-    description: "Five wingless monsters",
-    points: 50,
-  },
-  {
-    id: "full-house",
-    round: 1,
-    name: "Full House",
-    description: "Three and two of distinct phenotypes",
-    points: 65,
-  },
-  {
-    id: "monster-zoo",
-    round: 4,
-    name: "Monster Zoo",
-    description: "Five distinct phenotypes",
-    points: 10,
-  },
-  {
-    id: "identical-quintuplets",
-    round: 4,
-    name: "Identical Quintuplets",
-    description: "Five identical whole phenotypes",
-    points: 100,
-  },
-  {
-    id: "triple-recessive",
-    round: 3,
-    name: "Triple Recessive",
-    description: "At least one aabbcc monster, either coat",
-    points: 30,
-  },
-  {
-    id: "opening-challenge",
-    round: 1,
-    name: "Opening Challenge",
-    description: "Three monsters matching both opening traits",
-    points: 15,
-  },
+type ContractDefinition = Pick<Contract, "id" | "points" | "round">;
+
+export const CONTRACTS: readonly ContractDefinition[] = [
+  { id: "opening-challenge", round: 1, points: 15 },
+  { id: "full-house", round: 1, points: 65 },
+  { id: "hornless-trio", round: 2, points: 15 },
+  { id: "purple-parade", round: 2, points: 5 },
+  { id: "horn-club", round: 2, points: 5 },
+  { id: "green-trio", round: 2, points: 15 },
+  { id: "green-hornless", round: 3, points: 40 },
+  { id: "flying-greens", round: 3, points: 25 },
+  { id: "flightless-herd", round: 3, points: 50 },
+  { id: "triple-recessive", round: 3, points: 30 },
+  { id: "bumpy-herd", round: 4, points: 50 },
+  { id: "monster-zoo", round: 4, points: 10 },
+  { id: "identical-quintuplets", round: 4, points: 100 },
 ];
 
-export const ROUNDS_PER_GAME = Math.max(...CONTRACTS.map((contract) => contract.round));
-export function roundContracts(round: number): readonly Contract[] {
-  return CONTRACTS.filter((contract) => contract.round === round);
-}
-
-export type Offspring = { genotype: RoundGenotype; phenotype: Phenotype; held: boolean };
-export type Phase = "choose-pair" | "rolling" | "score" | "game-over";
+export type Offspring = { genotype: RoundGenotype; held: boolean };
+export type Results = Partial<Record<ContractId, "fulfilled" | "scratched">>;
+export type Turn =
+  | { kind: "choosing" }
+  | { kind: "ready"; pairId: PairId }
+  | { kind: "rolled"; pairId: PairId; rollNumber: 1 | 2 | 3; offspring: readonly Offspring[] }
+  | { kind: "finished" };
 export type GameState = {
-  opening: CoreLocus[];
-  extras: ExtraLocus[];
-  round: number;
-  rollNumber: number;
-  phase: Phase;
-  selectedPairId?: string;
-  offspring: Offspring[];
-  results: Partial<Record<ContractId, "fulfilled" | "scratched">>;
+  roundLoci: readonly (readonly Locus[])[];
+  turn: Turn;
+  results: Results;
 };
 
-export type CoreLocus = (typeof CORE_LOCI)[number];
-export const openingTraits = { A: "green", B: "horned", C: "winged", D: "bumpy" } as const;
-export function openingMatch(locus: CoreLocus, genotype: RoundGenotype): boolean {
-  const call = genotype[locus];
-  if (!call) return false;
-  const recessive = call === locus.toLowerCase().repeat(2);
-  return locus === "A" || locus === "D" ? recessive : !recessive;
+function definition(id: ContractId): ContractDefinition {
+  const found = CONTRACTS.find((contract) => contract.id === id);
+  if (!found) throw new Error(`Unknown contract ${id}.`);
+  return found;
 }
-export function coreForRound(round: number, opening: CoreLocus[]): CoreLocus[] {
-  if (round === 1) return opening;
-  return CORE_LOCI.slice(0, Math.min(4, Math.max(2, round)));
+
+function drawRoundLoci(count: number, random: () => number): readonly Locus[] {
+  const pool = [...LOCI];
+  const drawn: Locus[] = [];
+  while (drawn.length < count) drawn.push(pool.splice(randomIndex(pool.length, random), 1)[0]!);
+  return drawn;
 }
-export function activeLoci(round: number, extras: ExtraLocus[], opening: CoreLocus[]): Locus[] {
-  return [...coreForRound(round, opening), ...extras];
+
+export function activeLoci(state: GameState, round = getRound(state)): readonly Locus[] {
+  const loci = state.roundLoci[round - 1];
+  if (!loci) throw new Error(`Missing trait families for round ${round}.`);
+  return loci;
 }
-export function createNewGame(random: () => number = Math.random): GameState {
-  const pool = [...CORE_LOCI];
-  const draw = (): CoreLocus => pool.splice(Math.floor(random() * pool.length), 1)[0]!;
-  return {
-    opening: [draw(), draw()].sort(),
-    extras: [],
-    round: 1,
-    rollNumber: 0,
-    phase: "choose-pair",
-    offspring: [],
-    results: {},
-  };
+
+function target(locus: Locus, index: number): Target {
+  const outcomes = TRAIT_CATALOG[locus].outcomes;
+  const outcome = outcomes[index < 0 ? outcomes.length + index : index];
+  if (!outcome) throw new Error(`Missing outcome for ${locus}.`);
+  return { locus, outcome } as Target;
 }
-export function getPair(id: string): Pair {
-  const pair = PAIRS.find((candidate) => candidate.id === id);
+
+function label(value: Target): string {
+  return `${TRAIT_CATALOG[value.locus].label}: ${OUTCOME_LABELS[value.outcome]}`;
+}
+
+export function openingTargets(state: GameState): Opening {
+  return openingTargetsFor(activeLoci(state, 1));
+}
+
+function openingTargetsFor(loci: readonly Locus[]): Opening {
+  const [first, second] = loci;
+  if (!first || !second) throw new Error("The opening needs two trait families.");
+  return [target(first, 0), target(second, -1)];
+}
+
+function resolved(id: ContractId, name: string, description: string, rule: ContractRule): Contract {
+  return { ...definition(id), name, description, rule };
+}
+
+function traitContract(id: ContractId, loci: readonly Locus[]): Contract {
+  const [first, second, third] = loci;
+  if (!first || !second) throw new Error(`Round for ${id} needs two trait families.`);
+  if (id === "opening-challenge") {
+    const targets = openingTargetsFor(loci);
+    return resolved(
+      id,
+      "Opening Challenge",
+      `Three monsters matching ${targets.map(label).join(" and ")}`,
+      {
+        kind: "match",
+        targets,
+        needed: 3,
+      },
+    );
+  }
+  if (id === "hornless-trio" || id === "green-trio") {
+    const value = target(first, id === "hornless-trio" ? -1 : 0);
+    return resolved(
+      id,
+      `${OUTCOME_LABELS[value.outcome]} Trio`,
+      `At least three ${OUTCOME_LABELS[value.outcome].toLowerCase()} monsters`,
+      {
+        kind: "match",
+        targets: [value],
+        needed: 3,
+      },
+    );
+  }
+  if (
+    id === "purple-parade" ||
+    id === "horn-club" ||
+    id === "flightless-herd" ||
+    id === "bumpy-herd"
+  ) {
+    const locus = id === "purple-parade" ? second : id === "bumpy-herd" ? first : (third ?? second);
+    const value = target(locus, id === "purple-parade" || id === "horn-club" ? 0 : -1);
+    return resolved(
+      id,
+      `${OUTCOME_LABELS[value.outcome]} Herd`,
+      `Five ${OUTCOME_LABELS[value.outcome].toLowerCase()} monsters`,
+      {
+        kind: "all",
+        target: value,
+      },
+    );
+  }
+  if (id === "green-hornless" || id === "flying-greens") {
+    const targets: readonly Target[] =
+      id === "green-hornless"
+        ? [target(first, -1), target(second, -1)]
+        : [target(first, 0), target(third ?? second, 0)];
+    return resolved(
+      id,
+      `${OUTCOME_LABELS[targets[0]!.outcome]} and ${OUTCOME_LABELS[targets[1]!.outcome]}`,
+      "At least three monsters matching both traits",
+      {
+        kind: "match",
+        targets,
+        needed: 3,
+      },
+    );
+  }
+  if (id === "triple-recessive") {
+    if (!third) throw new Error("Triple Traits needs three trait families.");
+    const targets = [target(first, -1), target(second, -1), target(third, -1)];
+    return resolved(id, "Triple Traits", `One monster matching ${targets.map(label).join(", ")}`, {
+      kind: "traits",
+      targets,
+    });
+  }
+  throw new Error(`No trait rule for ${id}.`);
+}
+
+export function allContracts(state: GameState): readonly Contract[] {
+  return CONTRACTS.map((base) => resolveContract(state, base));
+}
+
+function resolveContract(state: GameState, base: ContractDefinition): Contract {
+  if (base.id === "full-house")
+    return resolved(base.id, "Full House", "Three and two of distinct visible phenotypes", {
+      kind: "full-house",
+    });
+  if (base.id === "monster-zoo")
+    return resolved(base.id, "Monster Zoo", "Five distinct visible phenotypes", {
+      kind: "monster-zoo",
+    });
+  if (base.id === "identical-quintuplets")
+    return resolved(base.id, "Identical Quintuplets", "Five identical visible phenotypes", {
+      kind: "identical-quintuplets",
+    });
+  return traitContract(base.id, activeLoci(state, base.round));
+}
+
+export function roundContracts(state: GameState, round = getRound(state)): readonly Contract[] {
+  return CONTRACTS.filter((contract) => contract.round === round).map((contract) =>
+    resolveContract(state, contract),
+  );
+}
+
+function parentGenotype(profile: PairId, side: "left" | "right", focused: Locus): Genotype {
+  const genotype = Object.fromEntries(
+    LOCI.map((locus) => {
+      const [dominant] = TRAIT_CATALOG[locus].alleles;
+      const recessive = TRAIT_CATALOG[locus].alleles[TRAIT_CATALOG[locus].alleles.length - 1]!;
+      if (profile === "focused" && locus === focused)
+        return [locus, side === "left" ? [dominant, recessive] : [recessive, recessive]];
+      if (profile === "focused") return [locus, [dominant, dominant]];
+      if (profile === "recessive" && side === "right") return [locus, [recessive, recessive]];
+      return [locus, [dominant, recessive]];
+    }),
+  ) as unknown as Genotype;
+  if (profile === "mixed") genotype.T = side === "left" ? ["w", "g"] : ["T", "g"];
+  if (profile === "recessive") genotype.T = side === "left" ? ["T", "g"] : ["g", "g"];
+  return genotype;
+}
+
+export function availablePairs(state: GameState): readonly Pair[] {
+  const active = activeLoci(state);
+  const focused = active[1] ?? active[0];
+  if (!focused) throw new Error("A round needs a trait family.");
+  return (["mixed", "recessive", "focused"] as const).map((id) => ({
+    id,
+    left: parentGenotype(id, "left", focused),
+    right: parentGenotype(id, "right", focused),
+  }));
+}
+
+export function getPair(state: GameState, id: string): Pair {
+  const pair = availablePairs(state).find((candidate) => candidate.id === id);
   if (!pair) throw new Error("Choose an offered breeding pair.");
   return pair;
 }
-export function boardsForPair(id: string): PunnettBoard[] {
-  const pair = getPair(id);
-  return boardsFor(pair.left, pair.right);
-}
-export function availablePairs(state: GameState): readonly Pair[] {
-  const rotatingPair = PAIRS[1 + ((state.round - 1) % 3)]!;
-  return [PAIRS[0]!, rotatingPair, getPair("recessive-hunt")];
-}
-export function selectPair(state: GameState, pairId: string): GameState {
-  if (state.phase !== "choose-pair" && (state.phase !== "rolling" || state.rollNumber !== 0))
-    throw new Error("Finish this round before choosing parents.");
-  if (!availablePairs(state).some((pair) => pair.id === pairId))
-    throw new Error("That pair is not offered this round.");
-  return { ...state, phase: "rolling", selectedPairId: pairId };
+
+export function openingChance(pair: Pair, targets: readonly Target[]): number {
+  return targets.reduce((chance, { locus, outcome }) => {
+    const cells = createPunnettBoard(locus, pair.left, pair.right).cells;
+    return (chance * cells.filter((cell) => cell.outcome === outcome).length) / cells.length;
+  }, 1);
 }
 
-function sample(pairId: string, random: () => number, loci: Locus[]): Offspring {
-  const pair = getPair(pairId);
-  const genotype = sampleGenotype(pair.left, pair.right, random, loci);
-  return { genotype, phenotype: phenotypeFor(genotype), held: false };
+export function chanceToFinish(needed: number, dice: number, probability: number): number {
+  if (needed <= 0) return 1;
+  if (needed > dice) return 0;
+  return (
+    probability * chanceToFinish(needed - 1, dice - 1, probability) +
+    (1 - probability) * chanceToFinish(needed, dice - 1, probability)
+  );
 }
-export function rollUnheld(state: GameState, random: () => number = Math.random): GameState {
-  if (state.phase !== "rolling" || !state.selectedPairId)
-    throw new Error("Choose parents before rolling.");
-  if (state.rollNumber >= ROLLS_PER_ROUND) throw new Error("All rolls are used. Pick a contract.");
-  const loci = activeLoci(state.round, state.extras, state.opening);
-  const offspring =
-    state.offspring.length === 0
-      ? Array.from({ length: DICE_PER_ROUND }, () => sample(state.selectedPairId!, random, loci))
-      : state.offspring.map((monster) =>
-          monster.held ? monster : sample(state.selectedPairId!, random, loci),
-        );
-  const rollNumber = state.rollNumber + 1;
+
+export function createNewGame(random: () => number = Math.random): GameState {
   return {
-    ...state,
-    offspring,
-    rollNumber,
-    phase: rollNumber === ROLLS_PER_ROUND ? "score" : "rolling",
+    roundLoci: ROUND_FAMILY_COUNTS.map((count) => drawRoundLoci(count, random)),
+    turn: { kind: "choosing" },
+    results: {},
   };
 }
+
+export function getRound(state: GameState): number {
+  for (let round = 1; round <= ROUNDS_PER_GAME; round += 1)
+    if (
+      CONTRACTS.some(
+        (contract) => contract.round === round && state.results[contract.id] === undefined,
+      )
+    )
+      return round;
+  return ROUNDS_PER_GAME;
+}
+
+export function isOpening(state: GameState): boolean {
+  return state.results["opening-challenge"] === undefined;
+}
+
+export type TurnActions = {
+  canSelectPair: boolean;
+  canHold: boolean;
+  canRoll: boolean;
+  rollCount: number;
+  scoreable: ContractId[];
+};
+
+export function getTurnActions(state: GameState): TurnActions {
+  const { turn } = state;
+  const actions: TurnActions = {
+    canSelectPair: turn.kind === "choosing" || turn.kind === "ready",
+    canHold: false,
+    canRoll: turn.kind === "ready",
+    rollCount: 0,
+    scoreable: [],
+  };
+  if (turn.kind !== "rolled") return actions;
+  actions.rollCount = turn.rollNumber;
+  const unfilled = roundContracts(state).filter(
+    (contract) => state.results[contract.id] === undefined,
+  );
+  actions.canHold = turn.rollNumber < ROLLS_PER_ROUND;
+  actions.canRoll = actions.canHold && turn.offspring.some((monster) => !monster.held);
+  actions.scoreable = unfilled
+    .filter(
+      (contract) => turn.rollNumber === ROLLS_PER_ROUND || meetsContract(contract, turn.offspring),
+    )
+    .map((contract) => contract.id);
+  return actions;
+}
+
+export function selectPair(state: GameState, id: string): GameState {
+  if (!getTurnActions(state).canSelectPair)
+    throw new Error("Finish this turn before choosing parents.");
+  return { ...state, turn: { kind: "ready", pairId: getPair(state, id).id } };
+}
+
+export function rollUnheld(state: GameState, random: () => number = Math.random): GameState {
+  const { turn } = state;
+  if (turn.kind !== "ready" && turn.kind !== "rolled")
+    throw new Error("Choose parents before rolling.");
+  if (!getTurnActions(state).canRoll) {
+    if (turn.kind === "rolled" && turn.rollNumber === ROLLS_PER_ROUND)
+      throw new Error("All rolls are used. Pick a contract.");
+    if (turn.kind === "rolled" && turn.offspring.every((monster) => monster.held))
+      throw new Error("Release a monster before rerolling.");
+    throw new Error("Pick a completed contract or reroll an unheld monster.");
+  }
+  const pair = getPair(state, turn.pairId);
+  const hatch = (): Offspring => ({
+    genotype: sampleRoundGenotype(pair.left, pair.right, activeLoci(state), random),
+    held: false,
+  });
+  const offspring =
+    turn.kind === "ready"
+      ? Array.from({ length: DICE_PER_ROUND }, hatch)
+      : turn.offspring.map((monster) => (monster.held ? monster : hatch()));
+  const rollNumber = turn.kind === "ready" ? 1 : turn.rollNumber === 1 ? 2 : 3;
+  return { ...state, turn: { kind: "rolled", pairId: turn.pairId, rollNumber, offspring } };
+}
+
 export function toggleHeld(state: GameState, index: number): GameState {
-  if (state.rollNumber === 0 || state.phase === "game-over")
-    throw new Error("Roll before holding monsters.");
-  if (!Number.isInteger(index) || index < 0 || index >= state.offspring.length)
+  const { turn } = state;
+  if (turn.kind !== "rolled" || !getTurnActions(state).canHold)
+    throw new Error("Holding is only available between rolls.");
+  if (!Number.isInteger(index) || index < 0 || index >= turn.offspring.length)
     throw new Error("That monster is not in this roll.");
   return {
     ...state,
-    offspring: state.offspring.map((monster, current) =>
-      current === index ? { ...monster, held: !monster.held } : monster,
-    ),
+    turn: {
+      ...turn,
+      offspring: turn.offspring.map((monster, current) =>
+        current === index ? { ...monster, held: !monster.held } : monster,
+      ),
+    },
   };
 }
-export function phenotypeKey({ phenotype, genotype }: Offspring): string {
-  const expressed = EXTRA_LOCI.filter((locus) => genotype[locus] === locus.toLowerCase().repeat(2));
-  return `${phenotype.color}-${phenotype.horns}-${phenotype.wings}-${phenotype.bumpy}-${expressed.join("")}`;
+
+function matchesTargets(phenotype: Partial<Phenotype>, targets: readonly Target[]): boolean {
+  return targets.every(({ locus, outcome }) => phenotype[locus] === outcome);
 }
+
+export function matchesOpening(monster: Offspring, opening: Opening): boolean {
+  return matchesTargets(phenotypeFor(monster.genotype), opening);
+}
+
+function phenotypeKey(genotype: RoundGenotype): string {
+  const phenotype = phenotypeFor(genotype);
+  return LOCI.filter((locus) => locus in genotype)
+    .map((locus) => phenotype[locus])
+    .join("|");
+}
+
 export function contractProgress(
-  id: ContractId,
-  offspring: Offspring[],
-  opening: CoreLocus[] = [],
+  contract: Contract,
+  offspring: readonly Offspring[],
 ): [number, number] {
-  const count = (predicate: (die: Offspring) => boolean): number =>
-    offspring.filter(predicate).length;
-  switch (id) {
-    case "hornless-trio":
-      return [count((die) => die.genotype.B === "bb"), 3];
-    case "bumpy-herd":
-      return [count((die) => die.phenotype.bumpy), 5];
-    case "green-hornless":
-      return [count((die) => die.phenotype.color === "green" && die.genotype.B === "bb"), 3];
-    case "purple-parade":
-      return [count((die) => die.phenotype.color === "purple"), 5];
-    case "horn-club":
-      return [count((die) => die.phenotype.horns), 5];
-    case "green-trio":
-      return [count((die) => die.phenotype.color === "green"), 3];
-    case "flying-greens":
-      return [count((die) => die.phenotype.color === "green" && die.phenotype.wings), 3];
-    case "flightless-herd":
-      return [count((die) => die.genotype.C === "cc"), 5];
-    case "opening-challenge":
-      return [
-        count(
-          (die) =>
-            opening.length === 2 && opening.every((locus) => openingMatch(locus, die.genotype)),
-        ),
-        3,
-      ];
-    case "triple-recessive":
+  const phenotypes = offspring.map(({ genotype }) => phenotypeFor(genotype));
+  const count = (predicate: (phenotype: Partial<Phenotype>) => boolean): number =>
+    phenotypes.filter(predicate).length;
+  const rule = contract.rule;
+  switch (rule.kind) {
+    case "match":
+      return [count((phenotype) => matchesTargets(phenotype, rule.targets)), rule.needed];
+    case "all":
+      return [count((phenotype) => matchesTargets(phenotype, [rule.target])), DICE_PER_ROUND];
+    case "traits":
       return [
         Math.max(
           0,
-          ...offspring.map(
-            ({ genotype }) =>
-              Number(genotype.A === "aa") +
-              Number(genotype.B === "bb") +
-              Number(genotype.C === "cc"),
+          ...phenotypes.map(
+            (phenotype) =>
+              rule.targets.filter(({ locus, outcome }) => phenotype[locus] === outcome).length,
           ),
         ),
-        3,
+        rule.targets.length,
       ];
+    case "full-house":
     case "monster-zoo":
-    case "identical-quintuplets":
-    case "full-house": {
+    case "identical-quintuplets": {
       const groups = new Map<string, number>();
-      for (const die of offspring) {
-        const key = phenotypeKey(die);
+      for (const monster of offspring) {
+        const key = phenotypeKey(monster.genotype);
         groups.set(key, (groups.get(key) ?? 0) + 1);
       }
-      if (id === "monster-zoo") return [groups.size, 5];
-      const [first = 0, second = 0] = [...groups.values()].sort((a, b) => b - a);
-      if (id === "identical-quintuplets") return [first, 5];
-      return [Math.min(3, first) + Math.min(2, second), 5];
+      if (rule.kind === "monster-zoo") return [groups.size, DICE_PER_ROUND];
+      const [first = 0, second = 0] = [...groups.values()].sort((left, right) => right - left);
+      if (rule.kind === "identical-quintuplets") return [first, DICE_PER_ROUND];
+      return [Math.min(3, first) + Math.min(2, second), DICE_PER_ROUND];
     }
   }
 }
-export function meetsContract(
-  id: ContractId,
-  offspring: Offspring[],
-  opening: CoreLocus[] = [],
-): boolean {
-  const [matched, needed] = contractProgress(id, offspring, opening);
-  return offspring.length === DICE_PER_ROUND && matched >= needed;
+
+export function meetsContract(contract: Contract, offspring: readonly Offspring[]): boolean {
+  if (offspring.length !== DICE_PER_ROUND) return false;
+  const [matched, needed] = contractProgress(contract, offspring);
+  return matched >= needed;
 }
+
+export function scoreContract(state: GameState, id: ContractId): GameState {
+  const { turn } = state;
+  if (turn.kind !== "rolled" || !getTurnActions(state).scoreable.includes(id))
+    throw new Error("Choose an available contract on the scorecard.");
+  const contract = allContracts(state).find((candidate) => candidate.id === id);
+  if (!contract) throw new Error("Choose an available contract on the scorecard.");
+  const results: Results = {
+    ...state.results,
+    [id]: meetsContract(contract, turn.offspring) ? "fulfilled" : "scratched",
+  };
+  const complete = CONTRACTS.every((base) => results[base.id] !== undefined);
+  return { ...state, results, turn: { kind: complete ? "finished" : "choosing" } };
+}
+
 export function totalScore(state: GameState): number {
   return CONTRACTS.reduce(
     (total, contract) => total + (state.results[contract.id] === "fulfilled" ? contract.points : 0),
     0,
   );
-}
-
-export function scoreContract(state: GameState, id: ContractId): GameState {
-  if ((state.phase !== "rolling" && state.phase !== "score") || state.rollNumber === 0)
-    throw new Error("Roll before scoring.");
-  if (state.results[id] !== undefined) throw new Error("That contract is already used.");
-  const contract = roundContracts(state.round).find((candidate) => candidate.id === id);
-  if (!contract) throw new Error("Choose a contract on the scorecard.");
-  const results: GameState["results"] = {
-    ...state.results,
-    [id]: meetsContract(id, state.offspring, state.opening) ? "fulfilled" : "scratched",
-  };
-  const complete = roundContracts(state.round).every(
-    (contract) => results[contract.id] !== undefined,
-  );
-  const gameOver = complete && state.round === ROUNDS_PER_GAME;
-  return {
-    ...state,
-    extras: gameOver ? [] : complete ? nextFeatures(state.extras) : state.extras,
-    round: complete && !gameOver ? state.round + 1 : state.round,
-    rollNumber: 0,
-    phase: gameOver ? "game-over" : "choose-pair",
-    selectedPairId: undefined,
-    offspring: [],
-    results,
-  };
-}
-
-function nextFeatures(previous: ExtraLocus[]): ExtraLocus[] {
-  const pool = EXTRA_LOCI.filter((locus) => !previous.includes(locus));
-  return [pool[Math.floor(Math.random() * pool.length)]!];
 }

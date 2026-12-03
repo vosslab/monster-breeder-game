@@ -1,5 +1,9 @@
 # Plan: Monster Yahtzee three-gene prototype
 
+**Status.** Superseded by
+[modernize_monster_yahtzee.md](modernize_monster_yahtzee.md). The current game
+uses a full-clutch trait catalog rather than a three-gene prototype.
+
 ## Context
 
 Monster Breeder now uses a Yahtzee-style scorecard. Players choose parent pairs

@@ -1,379 +1,535 @@
 import {
-  CONTRACTS,
-  roundContracts,
-  coreForRound,
-  openingMatch,
-  openingTraits,
   activeLoci,
-  totalScore,
-  ROUNDS_PER_GAME,
-  contractProgress,
+  allContracts,
   availablePairs,
+  chanceToFinish,
+  contractProgress,
   createNewGame,
-  meetsContract,
+  getPair,
+  getRound,
+  getTurnActions,
+  isOpening,
+  matchesOpening,
+  openingChance,
+  openingTargets,
   rollUnheld,
+  ROLLS_PER_ROUND,
+  roundContracts,
   scoreContract,
   selectPair,
   toggleHeld,
-  type Offspring,
+  totalScore,
+  type Contract,
   type GameState,
+  type Offspring,
   type Pair,
 } from "./game";
 import {
-  genotypeLabel,
-  type RoundGenotype,
-  EXTRA_TRAITS,
-  genome,
-  phenotypeFor,
+  allelePairLabel,
   createPunnettBoard,
+  OUTCOME_LABELS,
+  phenotypeFor,
+  TRAIT_CATALOG,
   type Genotype,
   type Locus,
+  type Outcome,
+  type Phenotype,
+  type RoundGenotype,
 } from "./genetics";
-import { clearGame, loadGame, saveGame } from "./save";
+import { portrait } from "./monster_art";
+import { loadGame, saveGame } from "./save";
 
-const theme = document.querySelector("#theme");
-if (theme instanceof HTMLButtonElement) {
+const host = document.querySelector<HTMLElement>("#game");
+const status = document.querySelector<HTMLElement>("#game-status");
+if (host === null || status === null) throw new Error("Game root is missing.");
+const gameHost: HTMLElement = host;
+const liveStatus: HTMLElement = status;
+
+const theme = document.querySelector<HTMLButtonElement>("#theme");
+if (theme !== null) {
   const root = document.documentElement;
   const system = matchMedia("(prefers-color-scheme: dark)");
   const isDark = (): boolean =>
     root.style.colorScheme === "dark" || (!root.style.colorScheme && system.matches);
-  const syncThemeButton = (): void => {
+  const sync = (): void => {
     const label = isDark() ? "Switch to light mode" : "Switch to dark mode";
     theme.title = label;
     theme.setAttribute("aria-label", label);
     theme.classList.toggle("show-sun", isDark());
   };
-  syncThemeButton();
-  system.addEventListener("change", syncThemeButton);
+  sync();
+  system.addEventListener("change", sync);
   theme.addEventListener("click", () => {
-    const scheme = isDark() ? "light" : "dark";
-    root.style.colorScheme = scheme;
-    syncThemeButton();
+    root.style.colorScheme = isDark() ? "light" : "dark";
+    sync();
     try {
-      localStorage.setItem("monster-yahtzee-theme", scheme);
+      localStorage.setItem("monster-yahtzee-theme", root.style.colorScheme);
     } catch {
-      // Keep the selected appearance for this session.
+      /* session-only appearance */
     }
   });
 }
 
-const resetDialog = document.querySelector("#reset-confirmation");
-if (resetDialog instanceof HTMLDialogElement) {
-  document.querySelector("#reset-game")?.addEventListener("click", () => resetDialog.showModal());
-  document.querySelector("#confirm-reset")?.addEventListener("click", restartGame);
-}
-
-function restartGame(): void {
-  clearGame();
-  apply(createNewGame(), "A fresh scorecard is waiting.");
-}
-
 const loaded = loadGame();
 let state: GameState = loaded.kind === "saved" ? loaded.game.state : createNewGame();
-let message =
-  loaded.kind === "invalid"
-    ? "This saved game is not usable. Start a fresh scorecard."
-    : loaded.kind === "empty"
-      ? "Choose a pair to set the odds for this round."
-      : "Your saved scorecard is ready.";
-if (loaded.kind === "empty") save();
-let newDieIndexes = new Set<number>();
-let focusTarget: string | undefined;
+let saveNotice = loaded.kind === "unavailable" ? "This browser cannot save progress." : "";
+type TurnActions = ReturnType<typeof getTurnActions>;
 
-const bodyShapes: Partial<Record<keyof typeof EXTRA_TRAITS, string>> = {
-  X: "translate(12 11) scale(.82)",
-  I: "translate(13 22) scale(.78)",
-};
-function phenotypeIcon(die: Offspring): string {
-  const active = coreForRound(state.round, state.opening);
-  const body = active.includes("A") ? die.phenotype.color : "purple";
-  const horns = active.includes("B") && die.phenotype.horns ? "-horns" : "";
-  const wings = active.includes("C") && die.phenotype.wings ? "-wings" : "";
-  const marks = state.extras
-    .filter((locus) => die.genotype[locus] === locus.toLowerCase().repeat(2))
-    .map((locus) => `<use href="monsters.svg#trait-${locus}"></use>`)
+function slot<T extends HTMLElement>(selector: string): T {
+  const element = gameHost.querySelector<T>(selector);
+  if (element === null) throw new Error(`Missing game slot ${selector}.`);
+  return element;
+}
+
+const turnView = slot("[data-turn]");
+const finalView = slot("[data-final]");
+const turnHeading = slot("[data-turn-heading]");
+const finalHeading = slot("[data-final-heading]");
+const parentGroup = slot(".pair-picker");
+const squares = slot<HTMLDetailsElement>(".squares");
+const locusSelect = slot<HTMLSelectElement>("[data-locus]");
+const offspringGrid = slot(".offspring-grid");
+const rollButton = slot<HTMLButtonElement>("[data-roll]");
+const rollHint = slot("#roll-hint");
+
+const profiles = {
+  mixed: ["Mixed", "Varied inheritance"],
+  recessive: ["Recessive", "More recessive traits"],
+  focused: ["Focused", "Two possible sets of traits"],
+} as const;
+
+function announce(message: string): void {
+  liveStatus.textContent = saveNotice ? `${message} ${saveNotice}` : message;
+}
+
+function persist(): void {
+  saveNotice = saveGame(state) ? "" : "This browser cannot save progress.";
+}
+
+function targetLabel(target: { locus: Locus; outcome: Outcome }): string {
+  return `${TRAIT_CATALOG[target.locus].label}: ${OUTCOME_LABELS[target.outcome]}`;
+}
+
+function roundGenotype(genotype: Genotype): RoundGenotype {
+  return Object.fromEntries(
+    activeLoci(state).map((locus) => [locus, genotype[locus]]),
+  ) as RoundGenotype;
+}
+
+function pairMarkup(pair: Pair): string {
+  const [name] = profiles[pair.id];
+  return `<label class="pair">
+    <input data-pair="${pair.id}" type="radio" name="parent-pair" value="${pair.id}" aria-labelledby="pair-${pair.id}" aria-describedby="odds-${pair.id}">
+    <span class="pair-monsters" aria-hidden="true">${portrait(phenotypeFor(roundGenotype(pair.left)))}${portrait(phenotypeFor(roundGenotype(pair.right)))}</span>
+    <span><strong id="pair-${pair.id}">${name}</strong><small id="odds-${pair.id}"></small></span>
+  </label>`;
+}
+
+function selectedPair(): Pair | undefined {
+  const { turn } = state;
+  return turn.kind === "ready" || turn.kind === "rolled" ? getPair(state, turn.pairId) : undefined;
+}
+
+function updatePairPortraits(): void {
+  for (const pair of availablePairs(state)) {
+    const portraits = parentGroup.querySelector<HTMLElement>(
+      `[data-pair="${pair.id}"] + .pair-monsters`,
+    );
+    if (portraits) {
+      portraits.innerHTML = `${portrait(phenotypeFor(roundGenotype(pair.left)))}${portrait(phenotypeFor(roundGenotype(pair.right)))}`;
+    }
+  }
+}
+
+function updateLocusPicker(): void {
+  const loci = activeLoci(state);
+  const selected = loci.includes(locusSelect.value as Locus) ? locusSelect.value : loci[0];
+  locusSelect.innerHTML = loci
+    .map((locus) => `<option value="${locus}">${TRAIT_CATALOG[locus].label}</option>`)
     .join("");
-  const expressed = state.extras.find(
-    (locus) => die.genotype[locus] === locus.toLowerCase().repeat(2),
-  );
-  const frozen = expressed === "I";
-  const bodyTransform = expressed ? bodyShapes[expressed] : undefined;
-  return `<svg class="monster" viewBox="0 0 128 128" aria-hidden="true">${expressed === "X" ? '<use href="monsters.svg#glow-aura"></use>' : ""}<g${bodyTransform ? ` transform="${bodyTransform}"` : ""}><use href="monsters.svg#${body}${horns}${wings}"></use>${active.includes("D") && die.phenotype.bumpy ? '<use href="monsters.svg#bumps"></use>' : ""}${frozen ? "" : marks}</g>${frozen ? marks : ""}</svg>`;
+  if (selected) locusSelect.value = selected;
 }
 
-function monsterIcon(genotype: Genotype): string {
-  return phenotypeIcon({ genotype, phenotype: phenotypeFor(genotype), held: false });
-}
-
-function genotypeText(genotype: RoundGenotype): string {
-  return genotypeLabel(genotype);
-}
-
-function save(): void {
-  if (!saveGame(state)) message = "This browser cannot save the scorecard.";
-}
-
-function apply(next: GameState, note: string, nextFocus?: string): void {
-  newDieIndexes =
-    next.rollNumber > state.rollNumber
-      ? new Set(
-          next.offspring.flatMap((die, index) =>
-            state.offspring[index]?.held || state.offspring[index] === die ? [] : [index],
-          ),
-        )
-      : new Set();
-  state = next;
-  message = note;
-  focusTarget = nextFocus;
-  save();
-  render();
-}
-
-function roundGenes(): Locus[] {
-  return activeLoci(state.round, state.extras, state.opening);
-}
-const geneNames = { A: "Body color", B: "Horns", C: "Wings", D: "Coat", ...EXTRA_TRAITS };
-function roundLabel(genotype: RoundGenotype): string {
-  return roundGenes()
-    .map((locus) => genotype[locus])
-    .join(" ");
-}
-function geneBoard(pair: Pair, gene: Locus): string {
-  const board = createPunnettBoard(gene, pair.left[gene], pair.right[gene]);
+function updateSquares(pair: Pair): void {
+  const locus = activeLoci(state).find((item) => item === locusSelect.value);
+  if (locus === undefined) throw new Error("Choose a displayed trait family.");
+  const board = createPunnettBoard(locus, pair.left, pair.right);
   const rows = board.rows
     .map(
-      (allele, index) =>
-        `<tr><th>${allele}</th>${board.cells
+      (row, index) =>
+        `<tr><th scope="row">${row}</th>${board.cells
           .filter((cell) => cell.row === index)
-          .map((cell) => `<td>${cell.genotype}</td>`)
+          .map(
+            (cell) =>
+              `<td>${allelePairLabel(cell.genotype)}<br><small>${OUTCOME_LABELS[cell.outcome]}</small></td>`,
+          )
           .join("")}</tr>`,
     )
     .join("");
-  const name = geneNames[gene];
-  const label =
-    gene === "A"
-      ? "Purple is dominant"
-      : gene === "B" || gene === "C"
-        ? name + " are dominant"
-        : gene === "D"
-          ? "Smooth coat is dominant"
-          : name + " is recessive";
-  return `<section class="gene-board"><h3>${name}</h3><table><caption>${label}</caption><thead><tr><th></th>${board.columns.map((allele) => `<th>${allele}</th>`).join("")}</tr></thead><tbody>${rows}</tbody></table></section>`;
+  slot("[data-square-table]").innerHTML = `<table>
+    <caption>${TRAIT_CATALOG[locus].label} outcomes</caption>
+    <thead><tr><td></td>${board.columns.map((column) => `<th scope="col">${column}</th>`).join("")}</tr></thead>
+    <tbody>${rows}</tbody>
+  </table>`;
 }
 
-function pairCard(pair: Pair): string {
-  const selected = state.selectedPairId === pair.id ? " selected" : "";
-  const selectable = state.rollNumber === 0;
-  const recessiveTraits = { A: "green", B: "hornless", C: "wingless", D: "bumpy", ...EXTRA_TRAITS };
-
-  const odds = roundGenes().map((locus) => {
-    const board = createPunnettBoard(locus, pair.left[locus], pair.right[locus]);
-    const recessive = board.locus.toLowerCase().repeat(2);
-    const matches = board.cells.filter((cell) => cell.genotype === recessive).length;
-    return `${matches * 25}% ${recessiveTraits[locus]}`;
-  });
-  if (state.round === 1 && !state.results["opening-challenge"]) {
-    odds.splice(0, odds.length, `${openingChance(pair) * 100}% chance of matching both traits`);
+function updateParents(actions: TurnActions): void {
+  const pair = selectedPair();
+  parentGroup.toggleAttribute("data-locked", !actions.canSelectPair);
+  for (const radio of parentGroup.querySelectorAll<HTMLInputElement>("[data-pair]")) {
+    radio.checked = radio.value === pair?.id;
+    radio.disabled = !actions.canSelectPair;
+    radio.closest(".pair")?.classList.toggle("selected", radio.checked);
   }
-  return `<button class="pair${selected}" data-pair="${pair.id}" type="button" ${selectable ? "" : "disabled"}><span class="pair-monsters">${monsterIcon(pair.left)}${monsterIcon(pair.right)}</span><span>Breeding pair</span><strong>${roundLabel(pair.left)} x ${roundLabel(pair.right)}</strong><small>${odds.join(" / ")}</small></button>`;
+  const selectedParents = slot("[data-selected-parents]");
+  selectedParents.hidden = pair === undefined || actions.canSelectPair;
+  if (pair) selectedParents.textContent = `Selected parents: ${profiles[pair.id][0]}`;
+  squares.hidden = pair === undefined;
 }
 
-function dieCard(die: Offspring, index: number): string {
-  const held = die.held ? " held" : "";
-  const fresh = newDieIndexes.has(index) ? " new" : "";
-  const canHold = state.phase === "rolling" && state.rollNumber < 3;
-  const phenotype = [
-    ...(die.genotype.A ? [die.phenotype.color] : []),
-    ...(die.genotype.B ? [die.phenotype.horns ? "horned" : "no horns"] : []),
-    ...(die.genotype.C ? [die.phenotype.wings ? "winged" : "no wings"] : []),
-    ...(die.genotype.D ? [die.phenotype.bumpy ? "bumpy" : "smooth"] : []),
-  ].join(", ");
-  return `<button class="offspring${held}${fresh}" data-die="${index}" type="button" aria-pressed="${die.held}" ${canHold ? "" : "disabled"}><span class="sr-only">${die.held ? "Release" : "Hold"} ${genotypeText(die.genotype)}</span>${phenotypeIcon(die)}<strong>${[phenotype, ...state.extras.filter((locus) => die.genotype[locus] === locus.toLowerCase().repeat(2)).map((locus) => EXTRA_TRAITS[locus])].join(", ")}</strong><small>${roundLabel(die.genotype)}</small>${state.round === 1 && !state.results["opening-challenge"] && matchesChallenge(die) ? "<b class=match>Goal match</b>" : ""}<em>${die.held ? "Held" : "Reroll"}</em></button>`;
+function updateParentDescriptions(opening: boolean): void {
+  const targets = openingTargets(state);
+  for (const pair of availablePairs(state)) {
+    const [, description] = profiles[pair.id];
+    const chance = Math.round(openingChance(pair, targets) * 100);
+    slot(`#odds-${pair.id}`).textContent = opening
+      ? chance === 0
+        ? `${description}. This pair cannot match both opening traits; choose another pair.`
+        : `${description}. ${chance}% per offspring to match both opening traits.`
+      : description;
+  }
 }
 
-function progressLevel(matched: number, needed: number): number {
-  return Math.ceil((5 * Math.min(matched, needed)) / needed);
+function offspringMarkup(index: number): string {
+  return `<article class="offspring">
+    <button data-hold="${index}" type="button" aria-label="Hold offspring ${index + 1}" aria-pressed="false">
+      <span data-portrait></span><strong>Hold</strong>
+    </button>
+    <span class="hold-state" data-hold-state hidden>Held</span>
+    <span class="match" id="goal-match-${index}" hidden>Opening goal match</span>
+    <p class="trait-summary" data-trait-summary></p>
+    <details><summary>Inheritance details</summary><ul></ul></details>
+  </article>`;
 }
 
-function scorecard(): string {
-  const contracts = state.phase === "game-over" ? CONTRACTS : roundContracts(state.round);
-  return [...contracts]
+function traitSummary(phenotype: Partial<Phenotype>): string {
+  return activeLoci(state)
+    .map((locus) => {
+      const outcome = phenotype[locus];
+      return outcome === undefined ? "" : OUTCOME_LABELS[outcome];
+    })
+    .filter(Boolean)
+    .join(" / ");
+}
+
+function updateOffspring(
+  actions: TurnActions,
+  before: readonly Offspring[],
+  animate: boolean,
+): void {
+  const offspring = state.turn.kind === "rolled" ? state.turn.offspring : [];
+  if (offspring.length === 0) {
+    offspringGrid.replaceChildren();
+    return;
+  }
+  if (offspringGrid.childElementCount === 0) {
+    offspringGrid.innerHTML = offspring.map((_, index) => offspringMarkup(index)).join("");
+  }
+  const opening = isOpening(state);
+  offspring.forEach((die, index) => {
+    const button = slot<HTMLButtonElement>(`[data-hold="${index}"]`);
+    const card = button.closest<HTMLElement>(".offspring")!;
+    if (die.genotype !== before[index]?.genotype) {
+      const phenotype = phenotypeFor(die.genotype);
+      button.querySelector("[data-portrait]")!.innerHTML = portrait(phenotype);
+      card.querySelector("[data-trait-summary]")!.textContent = traitSummary(phenotype);
+      card.querySelector("ul")!.innerHTML = activeLoci(state)
+        .map((locus) => {
+          const outcome = phenotype[locus];
+          return outcome === undefined
+            ? ""
+            : `<li><strong>${TRAIT_CATALOG[locus].label}</strong>: ${OUTCOME_LABELS[outcome]}</li>`;
+        })
+        .join("");
+      if (animate) card.classList.add("fresh");
+    }
+    button.disabled = !actions.canHold;
+    const label = `Offspring ${index + 1}`;
+    const action = die.held ? "Release" : "Hold";
+    button.querySelector("strong")!.textContent = actions.canHold ? action : label;
+    button.setAttribute("aria-label", actions.canHold ? `${action} offspring ${index + 1}` : label);
+    button.setAttribute("aria-pressed", String(die.held));
+    card.classList.toggle("held", die.held);
+    card.querySelector<HTMLElement>("[data-hold-state]")!.hidden = !die.held;
+    const badge = slot(`#goal-match-${index}`);
+    badge.hidden = !opening || !matchesOpening(die, openingTargets(state));
+    if (badge.hidden) {
+      button.removeAttribute("aria-describedby");
+    } else {
+      button.setAttribute("aria-describedby", badge.id);
+    }
+  });
+}
+
+function selectedHeading(actions: TurnActions): string {
+  if (state.turn.kind === "choosing") return "Choose parents";
+  if (state.turn.kind === "ready") return "Ready to hatch";
+  if (actions.canHold) return `Hatch ${actions.rollCount} of ${ROLLS_PER_ROUND}`;
+  return "Choose a score";
+}
+
+function updateIntro(actions: TurnActions): void {
+  const opening = isOpening(state);
+  const round = getRound(state);
+  const offspring = state.turn.kind === "rolled" ? state.turn.offspring : [];
+  const openingContract = roundContracts(state).find(({ id }) => id === "opening-challenge");
+  const [matches, needed] = openingContract ? contractProgress(openingContract, offspring) : [0, 0];
+  slot("[data-round]").textContent = `Round ${round} \u00b7 ${totalScore(state)} points`;
+  slot("[data-opening-label]").hidden = !opening;
+  slot("[data-intro-title]").textContent = opening
+    ? openingTargets(state).map(targetLabel).join(" + ")
+    : "Breeding field";
+  slot("[data-intro-progress]").textContent = opening
+    ? offspring.length === 0
+      ? "Score either contract as soon as it matches."
+      : `${matches}/${needed} opening matches. Any completed contract can be scored now.`
+    : "Score any completed contract or improve the clutch.";
+  slot("[data-active-families]").textContent = `This round's families: ${activeLoci(state)
+    .map((locus) => TRAIT_CATALOG[locus].label)
+    .join(" / ")}`;
+  turnHeading.textContent = selectedHeading(actions);
+}
+
+function updateRollAction(actions: TurnActions): void {
+  const { turn } = state;
+  rollButton.hidden = turn.kind !== "ready" && !actions.canHold;
+  rollButton.disabled = !actions.canRoll;
+  rollButton.textContent =
+    turn.kind === "ready" ? "Hatch five offspring" : "Reroll unheld offspring";
+
+  let hint = "";
+  if (turn.kind === "choosing") {
+    hint = "Parent pairs produce different trait odds.";
+  } else if (turn.kind === "rolled") {
+    const scoreable = actions.scoreable
+      .map((id) => roundContracts(state).find((contract) => contract.id === id))
+      .filter((contract): contract is Contract => contract !== undefined);
+    const earned = scoreable.filter((contract) => {
+      const [matched, needed] = contractProgress(contract, turn.offspring);
+      return matched >= needed;
+    });
+    if (!actions.canHold) {
+      hint = earned.length
+        ? "No rerolls remain. Score a completed contract or scratch a contract to continue."
+        : "No rerolls remain. Scratch a contract to continue.";
+    } else if (!actions.canRoll) {
+      const [onlyEarned] = earned;
+      hint =
+        onlyEarned !== undefined && earned.length === 1
+          ? `${onlyEarned.name} is ready to score. Release an offspring to reroll.`
+          : earned.length > 1
+            ? "Completed contracts are ready to score. Release an offspring to reroll."
+            : "Release an offspring to reroll.";
+    } else {
+      hint = "Hold the offspring you want to keep.";
+      if (isOpening(state)) {
+        const heldMatches = turn.offspring.filter(
+          (die) => die.held && matchesOpening(die, openingTargets(state)),
+        ).length;
+        const openSlots = turn.offspring.filter((die) => !die.held).length;
+        const chance = openingChance(getPair(state, turn.pairId), openingTargets(state));
+        const forecast = Math.round(chanceToFinish(3 - heldMatches, openSlots, chance) * 100);
+        hint += ` Next hatch: ${forecast}% chance to finish.`;
+      }
+    }
+  }
+  rollHint.textContent = hint;
+  rollHint.hidden = hint === "";
+  const shortcut = slot<HTMLButtonElement>("[data-score-shortcut]");
+  const scoreable = actions.scoreable
+    .map((id) => roundContracts(state).find((contract) => contract.id === id))
+    .filter((contract): contract is Contract => contract !== undefined);
+  const earned =
+    turn.kind === "rolled"
+      ? scoreable.filter((contract) => {
+          const [matched, needed] = contractProgress(contract, turn.offspring);
+          return matched >= needed;
+        })
+      : [];
+  const [onlyEarned] = earned;
+  shortcut.hidden = scoreable.length === 0;
+  shortcut.dataset.scoreShortcut = earned.length === 1 ? (onlyEarned?.id ?? "") : "";
+  shortcut.textContent =
+    earned.length === 1 && onlyEarned !== undefined
+      ? `Score ${onlyEarned.name} \u00b7 ${onlyEarned.points} points`
+      : "View scorecard";
+}
+
+function outcomeLabel(contract: Contract): string {
+  return state.results[contract.id] === "fulfilled"
+    ? `Scored ${contract.points} points`
+    : "Scratched (0)";
+}
+
+function updateScorecard(actions: TurnActions): void {
+  const offspring = state.turn.kind === "rolled" ? state.turn.offspring : [];
+  slot("[data-scorecard]").innerHTML = [...roundContracts(state)]
     .sort((left, right) => left.points - right.points)
     .map((contract) => {
-      const result = state.results[contract.id];
-      const earned = result === "fulfilled" ? contract.points : 0;
-      const used = result !== undefined;
-      const [matched, needed] = contractProgress(contract.id, state.offspring, state.opening);
-      const possible = matched >= needed;
-      const level = used ? (result === "fulfilled" ? 5 : 0) : progressLevel(matched, needed);
-      const unit =
-        contract.id === "triple-recessive" ? "recessive genes on one monster" : "matching monsters";
-      const status = state.offspring.length
-        ? `${Math.min(matched, needed)}/${needed} ${unit}`
-        : `Worth ${contract.points} points`;
-      const enabled = state.offspring.length === 5 && !used;
-      return `<li data-progress="${level}" class="contract${used ? " used" : ""}"><div><strong>${contract.name}</strong><span>${contract.description}</span><small>${used ? `Scored ${earned} points` : status}</small></div><button data-score="${contract.id}" type="button" ${enabled ? "" : "disabled"}>${used ? `${earned} points` : possible ? `${contract.points} points` : "Scratch 0"}</button></li>`;
+      const { id, name, description, points } = contract;
+      const recorded = state.results[id] !== undefined;
+      const [matched, needed] = contractProgress(contract, offspring);
+      const complete = matched >= needed;
+      const summary = recorded
+        ? outcomeLabel(contract)
+        : offspring.length > 0
+          ? complete
+            ? `Ready to score \u00b7 ${matched}/${needed} matched`
+            : `${Math.min(matched, needed)}/${needed} matched`
+          : `${points} points`;
+      const scoreButton = actions.scoreable.includes(id)
+        ? `<button data-score="${id}" type="button" aria-describedby="contract-${id}">${complete ? `Score ${name} \u00b7 ${points} points` : `Scratch ${name} \u00b7 0 points`}</button>`
+        : "";
+      return `<li class="contract${recorded ? " used" : ""}${complete && !recorded ? " complete" : ""}"><div><strong id="contract-${id}">${name}</strong><span>${description}</span><small>${summary}</small></div>${scoreButton}</li>`;
     })
     .join("");
 }
 
-function bind(root: HTMLElement): void {
-  root
-    .querySelectorAll<HTMLButtonElement>("[data-pair]")
-    .forEach((button) =>
-      button.addEventListener("click", () =>
-        apply(
-          selectPair(state, button.dataset.pair!),
-          "Pair chosen. The Punnett squares show the odds.",
-          `[data-pair="${button.dataset.pair}"]`,
-        ),
-      ),
-    );
-  root
-    .querySelectorAll<HTMLButtonElement>("[data-die]")
-    .forEach((button) =>
-      button.addEventListener("click", () =>
-        apply(
-          toggleHeld(state, Number(button.dataset.die)),
-          button.getAttribute("aria-pressed") === "true"
-            ? "Monster released for replacement."
-            : "Monster held for the next roll.",
-          `[data-die="${button.dataset.die}"]`,
-        ),
-      ),
-    );
-  root
-    .querySelector<HTMLButtonElement>("[data-roll]")
-    ?.addEventListener("click", () =>
-      apply(
-        rollUnheld(state),
-        state.rollNumber === 0
-          ? "Five offspring hatched. Hold the ones you want to keep."
-          : state.rollNumber === 2
-            ? "Final roll complete. Choose a matching contract."
-            : "Unheld monsters were replaced.",
-      ),
-    );
-  root.querySelectorAll<HTMLButtonElement>("[data-score]").forEach((button) =>
-    button.addEventListener("click", () => {
-      const contract = CONTRACTS.find((item) => item.id === button.dataset.score)!;
-      apply(
-        scoreContract(state, contract.id),
-        `${contract.name} scored for ${meetsContract(contract.id, state.offspring, state.opening) ? contract.points : 0} points.`,
-      );
-    }),
-  );
-  root.querySelector<HTMLButtonElement>("[data-restart]")?.addEventListener("click", restartGame);
-}
-
-function matchesChallenge(die: Offspring): boolean {
-  return state.opening.every((locus) => openingMatch(locus, die.genotype));
-}
-
-function openingChance(pair: Pair): number {
-  return state.opening.reduce((chance, locus) => {
-    const board = createPunnettBoard(locus, pair.left[locus], pair.right[locus]);
-    return (
-      (chance *
-        board.cells.filter((cell) => openingMatch(locus, { [locus]: cell.genotype })).length) /
-      4
-    );
-  }, 1);
-}
-
-function chanceToFinish(needed: number, dice: number, matchChance: number): number {
-  if (needed <= 0) return 1;
-  if (needed > dice) return 0;
-  return (
-    matchChance * chanceToFinish(needed - 1, dice - 1, matchChance) +
-    (1 - matchChance) * chanceToFinish(needed, dice - 1, matchChance)
-  );
-}
-
-function roundTraits(): string {
-  const genes = roundGenes().map((locus) => geneNames[locus]);
-  return `${genes.length} genes · ${genes.join(", ")}`;
-}
-function guidedRound(pairs: readonly Pair[], pair?: Pair): string {
-  const rolled = state.rollNumber > 0;
-  const matches = state.offspring.filter(matchesChallenge).length;
-  const remaining = 3 - state.rollNumber;
-  const replacements = state.offspring.filter((die) => !die.held).length;
-  const success = matches >= 3;
-  const goal = monsterIcon(genome({ A: "aa", B: "Bb", C: "CC", D: "dd" }));
-  const heldMatches = state.offspring.filter((die) => die.held && matchesChallenge(die));
-  const lineup = success ? state.offspring.filter(matchesChallenge).slice(0, 3) : heldMatches;
-  const clutch = rolled
-    ? `<div class="clutch"><strong>${success ? "Opening challenge complete" : "Held for the next roll"}</strong>
-    <div aria-hidden="true">${Array.from({ length: 3 }, (_, index) => {
-      const die = lineup[index];
-      return die ? phenotypeIcon(die) : '<i class="egg"></i>';
-    }).join("")}</div></div>`
-    : "";
-  const forecast =
-    pair && rolled && remaining && !success && replacements
-      ? `<span>Chance to finish on this reroll: <strong>${Number((100 * chanceToFinish(3 - heldMatches.length, replacements, openingChance(pair))).toFixed(1))}%</strong></span>`
-      : "";
-  const instruction = !rolled
-    ? "Choose the pair most likely to produce both target traits."
-    : success
-      ? "Your monsters meet the challenge. Collect your points to open the scorecard."
-      : remaining === 0
-        ? "The last roll is in. Record zero to continue this round."
-        : !replacements
-          ? "Release a monster to roll again."
-          : "Click matching monsters to hold them, then reroll the others.";
-  const pairsView = !rolled
-    ? `<section class="pair-picker"><h3>Choose parents</h3><div>${pairs.map(pairCard).join("")}</div></section>`
-    : "";
-  const boards =
-    !rolled && pair
-      ? `<details class="squares"><summary>Compare the Punnett squares</summary><div>${roundGenes()
-          .map((gene) => geneBoard(pair, gene))
-          .join("")}</div></details>`
-      : "";
-  const action =
-    success || remaining === 0
-      ? `<button class="roll" data-score="opening-challenge">${success ? `Collect ${CONTRACTS.find((contract) => contract.id === "opening-challenge")!.points} points` : "Continue with 0 points"}</button>`
-      : pair
-        ? `<button data-roll class="roll" ${rolled && !replacements ? "disabled" : ""}>${rolled ? `Reroll ${replacements} monster${replacements === 1 ? "" : "s"}` : "Roll five offspring"}</button>`
-        : "";
-  return `<header><h1>Monster <span>Yahtzee</span></h1><strong>Round 1 of ${ROUNDS_PER_GAME}</strong></header>
-    <section class="play guide"><div class="goal" data-progress="${progressLevel(matches, 3)}">${goal}<div><p>First breeding challenge</p><h2>Breed 3 monsters: ${state.opening.map((locus) => openingTraits[locus]).join(" and ")}</h2></div></div>
-    <div class="guide-status" aria-live="polite"><strong>${matches} of 3 matching</strong> &middot; ${rolled ? `${remaining} rerolls remaining` : "3 rolls available"}</div>
-
-    <p>${roundTraits()}</p><p class="guide-hint">${instruction}</p>${pairsView}${boards}${clutch}
-    ${rolled ? `<div class="offspring-grid">${state.offspring.map(dieCard).join("")}</div>` : ""}
-    ${action ? `<div class="actions">${action}${forecast}</div>` : ""}</section>`;
-}
-
-function render(): void {
-  const root = document.querySelector<HTMLElement>("#game");
-  if (root === null) throw new Error("Game root is missing.");
-  if (state.phase === "game-over") {
-    root.innerHTML = `<main class="end"><p class="eyebrow">Final score</p><h1>${totalScore(state)} points</h1><p>You filled every genetics contract in ${ROUNDS_PER_GAME} rounds.</p><ol class="final-scorecard">${scorecard()}</ol><button data-restart type="button">Play again</button></main>`;
-    bind(root);
+function showCurrentTurn(): void {
+  const finished = state.turn.kind === "finished";
+  turnView.hidden = finished;
+  finalView.hidden = !finished;
+  const actions = getTurnActions(state);
+  updateRollAction(actions);
+  if (finished) {
+    finalHeading.textContent = `${totalScore(state)} points`;
+    slot("[data-final-scorecard]").innerHTML = [...allContracts(state)]
+      .sort((left, right) => left.round - right.round || left.points - right.points)
+      .map(
+        (contract) =>
+          `<li><strong>${contract.name}</strong> &middot; ${outcomeLabel(contract)}</li>`,
+      )
+      .join("");
     return;
   }
-  const pairs = availablePairs(state);
-  const pair = pairs.find((candidate) => candidate.id === state.selectedPairId);
-  const scoring = state.phase === "score";
-  const start = state.phase === "choose-pair";
-  root.innerHTML =
-    state.round === 1 && !state.results["opening-challenge"]
-      ? guidedRound(pairs, pair)
-      : `<header><div><p class="eyebrow">Mendelian monster dice</p><h1>Monster <span>Yahtzee</span></h1></div><div class="round"><strong>Round ${state.round} of ${ROUNDS_PER_GAME}</strong><span>${totalScore(state)} points</span></div></header><main class="layout"><aside class="scorecard"><h2>Contract scorecard</h2><p>Score one contract per turn. Fill every row to finish this round.</p><ol>${scorecard()}</ol></aside><section class="play"><div class="intro"><h2>${scoring ? "Choose a contract" : `Roll ${state.rollNumber} of 3`}</h2><p>${message}</p></div><section class="pair-picker"><h3>Choose parents for this turn</h3><p>${roundTraits()}</p><div>${pairs.map(pairCard).join("")}</div></section><section class="offspring-grid" aria-label="Five potential offspring">${state.offspring.map(dieCard).join("")}</section><div class="actions"><button class="roll" data-roll type="button" ${state.phase !== "rolling" || scoring ? "disabled" : ""}>${state.rollNumber === 0 ? "Roll five offspring" : state.rollNumber < 3 ? `Reroll unheld (${3 - state.rollNumber} remaining)` : "Choose a contract"}</button>${start ? "<span>Choose a pair to begin this turn.</span>" : scoring ? "<span>Score a contract to finish this turn.</span>" : "<span>Click a monster to hold or release it. Rerolls generate replacement offspring.</span>"}</div>${
-          pair === undefined
-            ? ""
-            : `<section class="squares"><h2>Punnett squares</h2><p>Each replacement samples one cell from every independently assorted gene.</p><div>${roundGenes()
-                .map((gene) => geneBoard(pair, gene))
-                .join("")}</div></section>`
-        }</section></main>`;
-  bind(root);
-  if (focusTarget !== undefined) {
-    root.querySelector<HTMLElement>(focusTarget)?.focus();
-    focusTarget = undefined;
+
+  updateLocusPicker();
+  updatePairPortraits();
+  updateParentDescriptions(isOpening(state));
+  updateParents(actions);
+  const pair = selectedPair();
+  if (pair) updateSquares(pair);
+  updateOffspring(actions, [], false);
+  updateIntro(actions);
+  updateScorecard(actions);
+}
+
+function handleGameChange(event: Event): void {
+  const { target } = event;
+  if (target instanceof HTMLInputElement && target.matches("[data-pair]") && target.checked) {
+    state = selectPair(state, target.value);
+    const actions = getTurnActions(state);
+    updateParents(actions);
+    updateSquares(getPair(state, target.value));
+    updateIntro(actions);
+    updateRollAction(actions);
+    persist();
+    announce("Parents selected. Compare their inheritance or hatch offspring.");
+  } else if (target === locusSelect) {
+    const pair = selectedPair();
+    if (pair) updateSquares(pair);
   }
 }
 
-render();
+function hatch(): void {
+  const before = state.turn.kind === "rolled" ? state.turn.offspring : [];
+  state = rollUnheld(state);
+  const actions = getTurnActions(state);
+  updateParents(actions);
+  updateOffspring(actions, before, true);
+  updateRollAction(actions);
+  updateIntro(actions);
+  updateScorecard(actions);
+  persist();
+  const next = actions.canHold
+    ? gameHost.querySelector<HTMLButtonElement>('[data-hold]:not(:disabled)[aria-pressed="false"]')
+    : gameHost.querySelector<HTMLButtonElement>("[data-score]:not(:disabled)");
+  (next ?? turnHeading).focus();
+  const progress = isOpening(state) ? ` ${slot("[data-intro-progress]").textContent}.` : "";
+  announce(`Hatch ${actions.rollCount} of ${ROLLS_PER_ROUND}.${progress}`);
+}
+
+function collectScore(id: string): void {
+  const contract = allContracts(state).find((candidate) => candidate.id === id);
+  if (contract === undefined) throw new Error("Choose a displayed contract.");
+  state = scoreContract(state, contract.id);
+  showCurrentTurn();
+  persist();
+  (state.turn.kind === "finished" ? finalHeading : turnHeading).focus();
+  announce(`${contract.name}. ${outcomeLabel(contract)}.`);
+}
+
+function handleGameClick(event: MouseEvent): void {
+  if (!(event.target instanceof Element)) return;
+  const button = event.target.closest("button");
+  if (button === null || button.disabled) return;
+  if (button === rollButton) {
+    hatch();
+  } else if (button.dataset.hold !== undefined && state.turn.kind === "rolled") {
+    const before = state.turn.offspring;
+    const index = Number(button.dataset.hold);
+    state = toggleHeld(state, index);
+    const actions = getTurnActions(state);
+    updateOffspring(actions, before, false);
+    updateRollAction(actions);
+    persist();
+    button.focus();
+    announce(`Offspring ${index + 1} ${before[index]?.held ? "released" : "held"}.`);
+  } else if (button.dataset.score !== undefined) {
+    collectScore(button.dataset.score);
+  } else if (button.matches("[data-score-shortcut]")) {
+    const id = button.dataset.scoreShortcut;
+    if (id) collectScore(id);
+    else {
+      const scoreButton = gameHost.querySelector<HTMLButtonElement>("[data-score]");
+      scoreButton?.focus();
+    }
+  } else if (button.matches("[data-new-game]")) {
+    restartGame();
+  }
+}
+
+function restartGame(): void {
+  state = createNewGame();
+  showCurrentTurn();
+  persist();
+  turnHeading.focus();
+  announce("A new game is ready.");
+}
+
+squares.insertAdjacentHTML("beforebegin", availablePairs(state).map(pairMarkup).join(""));
+gameHost.addEventListener("change", handleGameChange);
+gameHost.addEventListener("click", handleGameClick);
+offspringGrid.addEventListener("animationend", (event) => {
+  if (event.target instanceof HTMLButtonElement)
+    event.target.closest(".offspring")?.classList.remove("fresh");
+});
+
+const resetDialog = document.querySelector("#reset-confirmation");
+if (resetDialog instanceof HTMLDialogElement) {
+  document.querySelector("#reset-game")?.addEventListener("click", () => resetDialog.showModal());
+  document.querySelector("#confirm-reset")?.addEventListener("click", () => {
+    resetDialog.close();
+    restartGame();
+  });
+}
+
+if (loaded.kind !== "saved") persist();
+showCurrentTurn();
+announce(
+  loaded.kind === "invalid" || loaded.kind === "outdated"
+    ? "Saved game could not be used. A fresh game is ready."
+    : loaded.kind === "saved"
+      ? "Saved game restored."
+      : "Choose parents to begin.",
+);

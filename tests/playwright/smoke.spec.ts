@@ -1,87 +1,204 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
-test("first challenge teaches holding and awards the matching contract", async ({ page }) => {
-  await page.addInitScript(() => {
-    Math.random = (): number => 0;
-  });
-  await page.goto("/");
-  await expect(
-    page.getByRole("heading", { name: "Breed 3 monsters: green and horned" }),
-  ).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Contract scorecard" })).toHaveCount(0);
-  await page.locator('[data-pair="green-horns"]').click();
-  await page.getByText("Compare the Punnett squares").click();
-  await expect(page.locator("table")).toHaveCount(2);
-  await page.evaluate(() => {
-    const values = [3, 0, 3, 0, 0, 0, 0, 0, 0, 0];
-    let i = 0;
-    Math.random = (): number => (values[i++ % values.length]! + 0.5) / 4;
-  });
-  await page.getByRole("button", { name: "Roll five offspring" }).click();
-  await expect(page.locator("[data-die]").first()).toContainText("green, horned");
-  await expect(page.getByText("2 of 3 matching")).toBeVisible();
-  for (const index of [0, 1]) await page.locator("[data-die]").nth(index).click();
-  await page.reload();
-  await expect(page.locator(".offspring.held")).toHaveCount(2);
-  await expect(page.locator(".clutch .monster")).toHaveCount(2);
-  await expect(page.getByText("87.5%", { exact: true })).toBeVisible();
-  await page.evaluate(() => {
-    Math.random = (): number => 0.9;
-  });
-  await page.getByRole("button", { name: "Reroll 3 monsters" }).click();
-  await page.getByRole("button", { name: "Collect 15 points" }).click();
-  await expect(page.getByText("Round 1 of 4")).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Contract scorecard" })).toBeVisible();
-  await expect(page.locator('[data-score="opening-challenge"]')).toHaveText("15 points");
-  await page.reload();
-  await page.locator('[data-pair="all-mixed"]').click();
+async function selectAndHatch(page: Page, pair = "mixed"): Promise<void> {
+  await page.locator(`[data-pair="${pair}"]`).check();
   await page.locator("[data-roll]").click();
-  await page.locator('[data-score="full-house"]').click();
-  await expect(page.getByText("Round 2 of 4")).toBeVisible();
-});
+}
 
-test("a missed challenge opens the scorecard on mobile in dark mode", async ({ page }) => {
+async function finishTurn(page: Page): Promise<void> {
+  const roll = page.locator("[data-roll]");
+  while (await roll.isVisible()) await roll.click();
+  await page.locator("[data-score]:not([disabled])").first().click();
+}
+
+test("lets a first-hatch Full House score while its opening goal is still short", async ({
+  page,
+}) => {
   await page.addInitScript(() => {
-    Math.random = (): number => 0.99;
-  });
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
-  await page.goto("/");
-  await expect(
-    page.getByRole("heading", { name: "Breed 3 monsters: winged and bumpy" }),
-  ).toBeVisible();
-  await page.evaluate(() => {
     Math.random = (): number => 0;
   });
-  await page.locator("[data-pair]").first().click();
-  await page.getByRole("button", { name: "Roll five offspring" }).click();
-  await page.getByRole("button", { name: "Reroll 5 monsters" }).click();
-  await page.getByRole("button", { name: "Reroll 5 monsters" }).click();
-  await page.screenshot({ path: "/tmp/monster-guide-mobile.png", fullPage: true });
-  await page.getByRole("button", { name: "Continue with 0 points" }).click();
-  await expect(page.getByText("Round 1 of 4")).toBeVisible();
+  await page.goto("/");
+
+  await page.getByRole("radio", { name: "Focused" }).check();
+  await page.evaluate(() => {
+    // A is fixed by Focused. The second active family makes three common and
+    // two alternate siblings, a Full House that misses the three-match goal.
+    const draws = [0, 0, 0, 0, 0, 0, 0, 0.99, 0, 0.99];
+    let index = 0;
+    Math.random = (): number => draws[index++] ?? 0;
+  });
+  await page.locator("[data-roll]").click();
+
+  await expect(page.locator("[data-intro-progress]")).toContainText(/2\/3 opening matches/);
+  await expect(page.locator("[data-score='full-house']")).toBeEnabled();
+  await expect(page.locator("[data-score='full-house']")).toContainText(/score.*65/i);
+  for (const index of [0, 1, 2, 3, 4]) await page.locator(`[data-hold="${index}"]`).click();
+  await expect(page.locator("[data-roll]")).toBeDisabled();
+  await expect(page.locator("[data-score-shortcut]")).toContainText(/score full house.*65/i);
+  await page.locator("[data-score-shortcut]").click();
+  await expect(page.locator("[data-turn-heading]")).toBeFocused();
+  await expect(page.getByRole("status")).toContainText(/Full House.*65/i);
+
+  await selectAndHatch(page, "focused");
+  await page.locator("[data-roll]").click();
+  await page.locator("[data-roll]").click();
+  await expect(page.locator("[data-score='opening-challenge']")).toContainText(
+    /scratch.*0 points/i,
+  );
 });
 
-test("theme follows the system and remembers a player override", async ({ page }) => {
+test("keeps selected family information, comparison, and holds stable through a reroll", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    Math.random = (): number => 0;
+  });
+  await page.goto("/");
+  await expect(page.locator("main")).toHaveCount(1);
+  await expect(page.getByRole("status")).toHaveCount(1);
+  await expect(page.getByRole("group", { name: "Choose parents" })).toBeVisible();
+
+  const focused = page.getByRole("radio", { name: "Focused" });
+  await focused.focus();
+  await page.keyboard.press("Space");
+  await expect(focused).toBeChecked();
+  const comparison = page.locator(".squares");
+  const locus = page.locator("[data-locus]");
+  const comparisonNode = await comparison.elementHandle();
+  const locusNode = await locus.elementHandle();
+  await page.getByText("Compare inheritance").click();
+  await expect(comparison.locator("table")).toBeVisible();
+  await expect(locus.locator("option")).toHaveCount(2);
+
+  await page.locator("[data-roll]").click();
+  await expect(page.locator("[data-hold]")).toHaveCount(5);
+  await expect(page.locator(".offspring").first()).toContainText(/Body color|Horns/);
+  const held = page.locator("[data-hold='0']");
+  const heldNode = await held.elementHandle();
+  await held.click();
+  await expect(held).toHaveAttribute("aria-pressed", "true");
+  await expect(held).toContainText(/held|release/i);
+  await page.locator("[data-roll]").click();
+  expect(await held.evaluate((node, original) => node === original, heldNode)).toBe(true);
+  await expect(held).toHaveAttribute("aria-pressed", "true");
+  expect(await comparison.evaluate((node, original) => node === original, comparisonNode)).toBe(
+    true,
+  );
+  expect(await locus.evaluate((node, original) => node === original, locusNode)).toBe(true);
+  await expect(locus.locator("option")).toHaveCount(2);
+  await page.reload();
+  await expect(page.locator("[data-hold='0']")).toHaveAttribute("aria-pressed", "true");
+});
+
+test("keeps theme preferences and makes reset cancellation and confirmation safe", async ({
+  page,
+}) => {
   await page.emulateMedia({ colorScheme: "dark" });
   await page.goto("/");
   await page.getByRole("button", { name: "Switch to light mode" }).click();
   await page.reload();
-  await expect(page.locator("html")).toHaveCSS("background-color", "rgb(248, 242, 231)");
-  await page.getByRole("button", { name: "Switch to dark mode" }).click();
-  await expect(page.locator("html")).toHaveCSS("background-color", "rgb(32, 27, 41)");
-});
-
-test("reset can be canceled and clears the saved game on confirmation", async ({ page }) => {
-  await page.goto("/");
-  await page.locator("[data-pair]").first().click();
-  await page.locator("[data-roll]").click();
+  await expect(page.locator("html")).toHaveCSS("color-scheme", "light");
+  await selectAndHatch(page);
   await page.getByRole("button", { name: "Reset game" }).click();
+  await expect(page.getByRole("dialog")).toBeVisible();
   await page.getByRole("button", { name: "Keep playing" }).click();
-  await expect(page.locator("[data-die]")).toHaveCount(5);
+  await expect(page.locator("[data-hold]")).toHaveCount(5);
   await page.getByRole("button", { name: "Reset game" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Reset game" }).click();
-  await page.reload();
-  await expect(page.locator("[data-die]")).toHaveCount(0);
-  await expect(page.getByRole("heading", { name: "Choose parents" })).toBeVisible();
+  await expect(page.locator("[data-hold]")).toHaveCount(0);
+  await expect(page.locator("[data-turn-heading]")).toBeFocused();
+});
+
+test("remains usable at compact and wide viewports and completes a full scorecard", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    Math.random = (): number => 0;
+  });
+  for (const width of [320, 390, 840, 1280]) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto("/");
+    await expect(page.getByRole("main")).toBeVisible();
+    expect(await page.locator("body").evaluate((body) => body.scrollWidth)).toBeLessThanOrEqual(
+      width,
+    );
+    if (width === 320) {
+      await selectAndHatch(page);
+      await expect(page.getByRole("button", { name: /hold offspring 1/i })).toBeVisible();
+      expect(await page.locator("body").evaluate((body) => body.scrollWidth)).toBeLessThanOrEqual(
+        width,
+      );
+    }
+  }
+  for (let turn = 0; turn < 13; turn += 1) {
+    await selectAndHatch(page);
+    await finishTurn(page);
+    if (await page.locator("[data-final-heading]").isVisible()) break;
+  }
+  await expect(page.locator("[data-final-heading]")).toBeVisible();
+  await expect(page.locator("[data-final-heading]")).toBeFocused();
+});
+
+test("uses the desktop workspace for a full clutch", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.addInitScript(() => {
+    Math.random = (): number => 0;
+  });
+  await page.goto("/");
+  await page.getByRole("radio", { name: "Focused" }).check();
+  await page.evaluate(() => {
+    const draws = [0, 0, 0, 0, 0, 0, 0, 0.99, 0, 0.99];
+    let index = 0;
+    Math.random = (): number => draws[index++] ?? 0;
+  });
+  await page.locator("[data-roll]").click();
+
+  await expect(page.locator("[data-score-shortcut]")).toBeVisible();
+  await expect(page.locator("[data-roll]")).toBeVisible();
+  const geometry = await page.evaluate(() => {
+    const box = (selector: string): DOMRect =>
+      document.querySelector(selector)!.getBoundingClientRect();
+    const offspring = [...document.querySelectorAll(".offspring")].map((element) =>
+      element.getBoundingClientRect(),
+    );
+    return {
+      clutch: box(".offspring-grid"),
+      offspring,
+      parents: box(".pair-picker"),
+      scorecard: box(".scorecard"),
+      actions: box(".actions"),
+      scrollY,
+      viewportHeight: innerHeight,
+    };
+  });
+
+  expect(geometry.scrollY).toBe(0);
+  expect(geometry.offspring).toHaveLength(5);
+  expect(
+    geometry.offspring.every((card) => Math.abs(card.top - geometry.offspring[0]!.top) < 2),
+  ).toBe(true);
+  expect(
+    geometry.parents.right <= geometry.clutch.left ||
+      geometry.parents.left >= geometry.clutch.right,
+  ).toBe(true);
+  expect(geometry.scorecard.left >= geometry.clutch.right).toBe(true);
+  expect(geometry.actions.bottom).toBeLessThanOrEqual(geometry.viewportHeight);
+});
+
+test("reflows the hatchery at 200% text size with the fallback font", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 844 });
+  await page.route("**/*.woff2", (route) => route.abort());
+  await page.addInitScript(() => {
+    Math.random = (): number => 0;
+  });
+  await page.goto("/");
+  await page.addStyleTag({ content: "html { font-size: 200%; }" });
+  await page.evaluate(() => document.fonts.ready);
+  await expect(page.locator("html")).toHaveCSS("font-size", "32px");
+  await expect(page.getByRole("heading", { name: "Monster Yahtzee" })).toBeVisible();
+  await selectAndHatch(page);
+  await expect(page.getByRole("button", { name: /hold offspring 1/i })).toBeVisible();
+  expect(await page.locator("html").evaluate((root) => root.scrollWidth <= root.clientWidth)).toBe(
+    true,
+  );
 });

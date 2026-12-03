@@ -7,34 +7,106 @@
     <script>
       try {
         const saved = localStorage.getItem("monster-yahtzee-theme");
-        if (saved === "light" || saved === "dark") document.documentElement.style.colorScheme = saved;
+        if (saved === "light" || saved === "dark")
+          document.documentElement.style.colorScheme = saved;
       } catch {
         // System colors still work when browser storage is unavailable.
       }
     </script>
-    <meta name="theme-color" content="#6f45c1" />
     <title>Monster Yahtzee</title>
     <link rel="stylesheet" href="style.css" />
   </head>
   <body>
-    <div class="appearance">
-      <button id="reset-game" type="button">Reset game</button>
-      <button id="theme" type="button" aria-label="Switch theme">
-        <svg width="23" height="23" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-          <g class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></g>
-          <path class="moon" d="M20.4 15.4A9 9 0 0 1 8.6 3.6a9 9 0 1 0 11.8 11.8Z"/>
-        </svg>
-      </button>
+    <div class="utility-bar">
+      <div class="appearance">
+        <button id="reset-game" type="button">Reset game</button>
+        <button id="theme" type="button" aria-label="Switch theme">
+          <svg
+            width="23"
+            height="23"
+            viewBox="0 0 24 24"
+            aria-hidden="true"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+          >
+            <g class="sun">
+              <circle cx="12" cy="12" r="4" />
+              <path
+                d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"
+              />
+            </g>
+            <path class="moon" d="M20.4 15.4A9 9 0 0 1 8.6 3.6a9 9 0 1 0 11.8 11.8Z" />
+          </svg>
+        </button>
+      </div>
+      <p id="game-status" class="save-status" role="status" aria-atomic="true"></p>
     </div>
     <dialog id="reset-confirmation" aria-labelledby="reset-title">
       <form method="dialog">
         <h2 id="reset-title">Start a new game?</h2>
         <p>Your current roll and scorecard will be cleared.</p>
         <button autofocus>Keep playing</button>
-        <button id="confirm-reset">Reset game</button>
+        <button id="confirm-reset" type="button">Reset game</button>
       </form>
     </dialog>
-    <main id="game"></main>
+    <main id="game">
+      <div data-turn hidden>
+        <header class="game-header">
+          <div>
+            <h1>Monster <span>Yahtzee</span></h1>
+          </div>
+          <p class="round" data-round></p>
+        </header>
+        <div class="layout">
+          <section class="play">
+            <section class="breeding-panel">
+              <section class="intro">
+                <p class="eyebrow" data-opening-label>Opening goal</p>
+                <h2 data-intro-title></h2>
+                <p data-intro-progress></p>
+                <p class="active-families" data-active-families></p>
+              </section>
+              <h2 tabindex="-1" data-turn-heading></h2>
+              <fieldset class="pair-picker">
+                <legend class="sr-only">Choose parents</legend>
+                <p class="selected-parents" data-selected-parents hidden></p>
+                <details class="squares" hidden>
+                  <summary>Compare inheritance</summary>
+                  <label
+                    >Show gene
+                    <select data-locus></select
+                  ></label>
+                  <div data-square-table></div>
+                </details>
+              </fieldset>
+            </section>
+            <section class="clutch-panel">
+              <section class="offspring-grid" aria-label="Offspring"></section>
+              <div class="actions">
+                <button data-roll type="button" aria-describedby="roll-hint" hidden></button>
+                <p id="roll-hint"></p>
+                <button data-score-shortcut type="button" hidden></button>
+              </div>
+            </section>
+          </section>
+          <aside class="scorecard" aria-labelledby="scorecard-title">
+            <h2 id="scorecard-title">Scorecard</h2>
+            <ol data-scorecard></ol>
+          </aside>
+        </div>
+      </div>
+      <section class="end" data-final hidden>
+        <p class="eyebrow">Final score</p>
+        <h1 tabindex="-1" data-final-heading></h1>
+        <section class="final-scorecard" aria-labelledby="final-scorecard-title">
+          <h2 id="final-scorecard-title">Contract results</h2>
+          <ol data-final-scorecard></ol>
+        </section>
+        <button data-new-game type="button">Play again</button>
+      </section>
+    </main>
     <script type="module" src="main.js"></script>
   </body>
 </html>

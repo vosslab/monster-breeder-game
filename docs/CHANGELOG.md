@@ -1,3 +1,51 @@
+## 2026-12-03
+
+### Additions and New Features
+
+- Unified the 16-family catalog. Each round draws an equal-chance roster of
+  two, three, four, or five trait families. Compatible outcomes such as Quacky
+  and Icy can appear together. The finish family yields plain, waxy, or gooey.
+
+- Made earned contracts collectible after every hatch, including a Full House
+  completed while the opening challenge remains incomplete. Earlier saves now
+  start a version 8 game because they lack the round roster.
+
+- Added Mixed, Recessive, and Focused parent profiles so each turn offers a
+  choice between unpredictable clutches and deliberate scorecard breeding.
+
+- Refreshed the hatchery presentation and restored visible parent and trait
+  information, clear hold and release actions, and an earned score action
+  beside the clutch. Added a local font, responsive cards, keyboard flow, and
+  light and dark palettes.
+
+- Generated the phenotype atlas through the same portrait renderer used by
+  playable hatchlings.
+
+- Arranged parent selection, the clutch, and the scorecard side by side on
+  wide screens so a 16:10 desktop view shows the hatch and scoring controls.
+  Refreshed the README screenshot with a reproducible desktop capture.
+
+- Rebuilt the README around a lineup drawn from playable monster art, a
+  hold-and-reroll demo, and screenshots that show the clutch and scorecard.
+
+- Replaced the phenotype atlas PNG with a quality-90 WebP and made the atlas
+  and desktop capture helpers export WebP directly. Removed the obsolete
+  scorecard capture script, which depended on retired die controls.
+
+### Developer Tests and Notes
+
+- Aligned the screenshot and atlas helpers with their documented `node`
+  invocation by removing the executable shebangs.
+
+- Added coverage for uniform family deals, compatible traits, immediate Full
+  House scoring, mutually exclusive finishes, parent odds, held-clutch rerolls,
+  version 8 saves, SVG references, keyboard controls, and 200% text reflow at
+  320 CSS pixels with the bundled font unavailable.
+
+- Verified the local Pages build, 20 Node tests, 924 Python tests, and 18
+  Playwright cases across Chromium, Firefox, and WebKit. The WebP atlas regenerated
+  with SHA-256 `940b25ed05b976aacd6efdbf5f1677f43f9e2ba9dec3e1df989a9836d49b21a8`.
+
 ## 2026-12-02
 
 ### Additions and New Features

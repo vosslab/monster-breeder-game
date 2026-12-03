@@ -10,13 +10,13 @@
 #   - Use the project's local release checks for type-checking and tests.
 #   - Resolves the entry: src/main.ts preferred, src/init.ts legacy fallback.
 #     Aborts with an actionable error if neither exists.
-#   - Verifies src/index.html and src/style.css exist before copying;
+#   - Verifies HTML, CSS, SVG artwork, and bundled font assets before replacing dist/;
 #     aborts with an actionable error if missing.
 #   - Verifies src/index.html references dist/main.js with a module script
 #     tag (warns if missing -- the page will load but main.js is dead).
 #   - Bundles the entry into dist/main.js with esbuild (ESM, es2020,
 #     browser, minified, with sourcemap).
-#   - Copies src/index.html and src/style.css into dist/.
+#   - Copies HTML, CSS, SVG artwork, and the licensed local font into dist/.
 #   - Writes dist/.nojekyll so GitHub Pages serves files starting with _.
 #   - Asserts dist/index.html and dist/main.js exist before exiting.
 #
@@ -37,7 +37,7 @@ else
 fi
 
 # Verify required static assets before any destructive step.
-for required in src/index.html src/style.css; do
+for required in src/index.html src/style.css src/monsters.svg src/fonts/atkinson_hyperlegible_next.woff2 src/fonts/OFL.txt; do
 	if [ ! -f "$required" ]; then
 		echo "ERROR: required source file missing: $required" >&2
 		case "$required" in
@@ -45,6 +45,12 @@ for required in src/index.html src/style.css; do
 				echo "  Create src/index.html with a <script type=\"module\" src=\"main.js\"></script> tag." >&2 ;;
 			src/style.css)
 				echo "  Create src/style.css (empty file is fine)." >&2 ;;
+			src/monsters.svg)
+					echo "  Restore the editable monster sprite before building." >&2 ;;
+			src/fonts/atkinson_hyperlegible_next.woff2)
+				echo "  Restore the bundled Atkinson Hyperlegible Next WOFF2 before building." >&2 ;;
+			src/fonts/OFL.txt)
+				echo "  Restore the bundled SIL Open Font License before building." >&2 ;;
 		esac
 		exit 1
 	fi
@@ -72,10 +78,15 @@ mkdir -p dist
 cp src/index.html dist/index.html
 cp src/style.css dist/style.css
 cp src/monsters.svg dist/monsters.svg
+mkdir -p dist/fonts
+cp src/fonts/atkinson_hyperlegible_next.woff2 dist/fonts/atkinson_hyperlegible_next.woff2
+cp src/fonts/OFL.txt dist/fonts/OFL.txt
 touch dist/.nojekyll
 
 test -f dist/index.html
 test -f dist/main.js
 test -f dist/monsters.svg
+test -f dist/fonts/atkinson_hyperlegible_next.woff2
+test -f dist/fonts/OFL.txt
 
 echo "Built dist/ (GitHub Pages-ready)."

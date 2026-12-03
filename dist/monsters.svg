@@ -22,17 +22,24 @@
     </symbol>
     <symbol id="trait-F" viewBox="0 0 128 128">
       <title>Fuzzy</title>
-      <g stroke="#392a42" stroke-width="3" stroke-linejoin="round">
-        <path fill="#fff0c8" d="M32 44Q14 39 18 56 3 55 12 73-1 83 14 92 8 109 28 107 31 124 49 114 61 128 73 115 95 125 98 108 118 112 114 95 129 87 116 75 126 58 109 57 110 39 94 46L91 61Q105 90 80 100 60 109 41 95 28 80 37 60Z"/>
+      <!-- The spiky coat is intentionally inset so its outline never clips. -->
+      <g transform="translate(4 4) scale(.94)" stroke="#392a42" stroke-width="3" stroke-linejoin="round">
+        <path fill="#fff0c8" fill-opacity=".32" d="M32 44Q14 39 18 56 3 55 12 73-1 83 14 92 8 109 28 107 31 124 49 114 61 128 73 115 95 125 98 108 118 112 114 95 129 87 116 75 126 58 109 57 110 39 94 46L91 61Q105 90 80 100 60 109 41 95 28 80 37 60Z"/>
         <path fill="#efcd9b" d="M22 74l7 3-7 6m64 23 6-6 4 3"/>
       </g>
     </symbol>
-    <symbol id="trait-G" viewBox="0 0 128 128">
+    <symbol id="trait-T-gooey" viewBox="0 0 128 128">
       <title>Gooey</title>
       <g stroke="#392a42" stroke-width="3" stroke-linejoin="round">
-        <path fill="#42ddae" d="M26 43Q34 22 53 29q18-17 32-2 18-2 22 18l4 36q1 13-6 13-7 1-7-12l-2-21q-2-9-5 0l-1 9q-2 7-7 4-4-3-2-15l1-12q-10 2-15-5-8 11-22 6l-3 34q0 15-8 15-7 0-6-12l2-23q-5-5-6 5-2 7-6 4-5-4 0-18Z"/>
-        <path fill="#aeffe1" d="M34 39q6-8 15-6l-4 4Z M17 116q-3-7 6-15 10 11 5 16-5 5-11-1Z"/>
+        <path fill="#42ddae" fill-opacity=".56" d="M26 43Q34 22 53 29q18-17 32-2 18-2 22 18l4 36q1 13-6 13-7 1-7-12l-2-21q-2-9-5 0l-1 9q-2 7-7 4-4-3-2-15l1-12q-10 2-15-5-8 11-22 6l-3 34q0 15-8 15-7 0-6-12l2-23q-5-5-6 5-2 7-6 4-5-4 0-18Z"/>
+        <path fill="#aeffe1" d="M34 39q6-8 15-6l-4 4Z"/>
       </g>
+    </symbol>
+    <symbol id="finish-gooey" viewBox="0 0 128 128">
+      <path d="M23 82C25 90 36 94 36 104c0 8-5 13-13 13s-13-5-13-13c0-10 11-14 13-22Z
+               M45 97c2 6 9 9 9 15 0 5-4 8-9 8s-9-3-9-8c0-6 7-9 9-15Z"
+            fill="#52e8be" stroke="#174b53" stroke-width="4" stroke-linejoin="round"/>
+      <path d="M19 97q-3 4-3 8m26 6-1 2" fill="none" stroke="#eafff4" stroke-width="3.3" stroke-linecap="round"/>
     </symbol>
     <g id="boxing-glove" stroke="#392a42" stroke-width="3.4" stroke-linejoin="round">
       <path fill="#9f293f" d="m13 83 21-3 4 18q-9 8-22 5Z"/>
@@ -43,18 +50,21 @@
     </g>
     <symbol id="trait-H" viewBox="0 0 128 128">
       <title>Hefty</title>
-      <use href="#boxing-glove" transform="rotate(-15 24 84)"/>
-      <use href="#boxing-glove" transform="translate(126 -9) scale(-1 1) rotate(-8 24 84)"/>
+      <!-- Inset the rotated gloves so every trait combination stays in frame. -->
+      <g transform="translate(6 6) scale(.9)">
+        <use href="#boxing-glove" transform="rotate(-15 24 84)"/>
+        <use href="#boxing-glove" transform="translate(126 -9) scale(-1 1) rotate(-8 24 84)"/>
+      </g>
     </symbol>
     <symbol id="trait-I" viewBox="0 0 128 128">
       <title>Frosted</title>
       <g stroke-linejoin="round" stroke-linecap="round">
-        <!-- The broad front window keeps the inherited body color visible. -->
+        <!-- Tint the front pane once so the face and coat remain visible. -->
         <path d="M6 20 27 5 118 10 122 14 122 101 106 120 12 115 6 109Z"
-              fill="#9beaff" fill-opacity=".16" stroke="#195473" stroke-width="5"/>
+              fill="none" stroke="#195473" stroke-width="5"/>
         <path d="M7 20 28 6 117 11 103 26Z" fill="#c7f6ff" fill-opacity=".87"/>
         <path d="M103 26 121 13 121 100 105 118Z" fill="#43b8de" fill-opacity=".68"/>
-        <path d="M7 20 103 26 105 118 12 113Z" fill="#b8f3ff" fill-opacity=".12"/>
+        <path d="M7 20 103 26 105 118 12 113 7 108Z" fill="#b8f3ff" fill-opacity=".15"/>
         <path d="m8 21 95 5 17-13m-17 13 2 91" fill="none" stroke="#3181a3" stroke-width="3"/>
         <path d="m13 29 1 32m4-28 24 1m68 63 6-7" fill="none" stroke="#f1feff" stroke-width="4"/>
         <path d="m15 106 33 2-9-4 7-6-15 4-5-8-3 8Z" fill="#dafaff"/>
@@ -97,20 +107,28 @@
     </symbol>
     <symbol id="trait-S" viewBox="0 0 128 128">
       <title>Spicy scent</title>
-      <g stroke="#392a42" stroke-width="3" stroke-linejoin="round">
+      <!-- Shift the scent flame inward so its hot outline stays inside 128 units. -->
+      <g transform="translate(-4)" stroke="#392a42" stroke-width="3" stroke-linejoin="round">
         <path fill="#ff6638" d="M75 103Q85 97 84 87q-1-13 11-23-2 15 6 11 13-11 5-39 16 13 14 31 6-7 4-18 10 26-1 48-12 24-34 18-7-2-14-12Z"/>
         <path fill="#ffcb39" d="M86 102q11-6 10-20 6 4 6 11 12-8 13-25 9 18-2 32-10 13-27 2Z"/>
         <path fill="#fff4a7" stroke="none" d="M96 103q7-2 11-12 4 10-4 15Z"/>
         <path fill="#ff9637" d="M105 28q-6-8 0-18 1 6 5 10 4 7-1 11Z"/>
       </g>
     </symbol>
-    <symbol id="trait-W" viewBox="0 0 128 128">
+    <symbol id="trait-T-waxy" viewBox="0 0 128 128">
       <title>Waxy</title>
       <g stroke="#392a42" stroke-width="3" stroke-linejoin="round">
-        <path fill="#fff0ac" d="M30 44q2-16 22-18 16-10 32-2 13 5 14 17l1 39q-1 10-7 9-5-1-5-12l-1-28q-2-9-5-1-3 6-6 1l-3-12q-9 7-21 2-10 7-14 5l-1 17q-3 7-6 1Z"/>
+        <path fill="#fff0ac" fill-opacity=".58" d="M30 44q2-16 22-18 16-10 32-2 13 5 14 17l1 39q-1 10-7 9-5-1-5-12l-1-28q-2-9-5-1-3 6-6 1l-3-12q-9 7-21 2-10 7-14 5l-1 17q-3 7-6 1Z"/>
         <path fill="#f69b31" d="M60 28Q45 16 62 2q-1 9 5 12 9 12-1 15Z"/>
         <path fill="#fff9dc" d="M61 25q-4-5 1-11 7 7 3 11Z"/>
       </g>
+    </symbol>
+    <symbol id="finish-waxy" viewBox="0 0 128 128">
+      <g stroke="#633447" stroke-width="4" stroke-linejoin="round">
+        <path d="m97 25 24 7-3 20-7-4-4 20-8-9-2-18-6-6Z" fill="#ffdb80"/>
+        <path d="m104 45 7 3-4 20-8-9-2-18Z" fill="#f39842"/>
+      </g>
+      <path d="m100 31 14 5" fill="none" stroke="#fff7cf" stroke-width="3.6" stroke-linecap="round"/>
     </symbol>
     <symbol id="glow-aura" viewBox="0 0 128 128">
       <circle cx="64" cy="65" r="56" fill="#ffed4c" stroke="#b87520" stroke-width="3"/>
@@ -159,45 +177,17 @@
       <g fill="#ffb2a7" opacity=".85"><ellipse cx="39" cy="72" rx="5.5" ry="2.8"/><ellipse cx="87" cy="64" rx="4.5" ry="2.4"/></g>
       <path d="M34 82 Q35 92 45 93 M83 92 Q92 89 94 79" stroke="#36263e" stroke-width="2.6" stroke-linecap="round" fill="none"/>
     </g>
-    <symbol id="purple" viewBox="0 0 128 128">
+    <symbol id="body-purple" viewBox="0 0 128 128">
       <use href="#shadow"/>
       <use href="#hatchling" color="#a76bd3"/>
     </symbol>
-    <symbol id="purple-wings" viewBox="0 0 128 128">
-      <use href="#shadow"/>
-      <use href="#wings"/>
-      <use href="#hatchling" color="#a76bd3"/>
-    </symbol>
-    <symbol id="purple-horns" viewBox="0 0 128 128">
-      <use href="#shadow"/>
-      <use href="#horns"/>
-      <use href="#hatchling" color="#a76bd3"/>
-    </symbol>
-    <symbol id="purple-horns-wings" viewBox="0 0 128 128">
-      <use href="#shadow"/>
-      <use href="#wings"/>
-      <use href="#horns"/>
-      <use href="#hatchling" color="#a76bd3"/>
-    </symbol>
-    <symbol id="green" viewBox="0 0 128 128">
+    <symbol id="body-green" viewBox="0 0 128 128">
       <use href="#shadow"/>
       <use href="#hatchling" color="#78ba69"/>
     </symbol>
-    <symbol id="green-wings" viewBox="0 0 128 128">
+    <symbol id="body-neutral" viewBox="0 0 128 128">
       <use href="#shadow"/>
-      <use href="#wings"/>
-      <use href="#hatchling" color="#78ba69"/>
-    </symbol>
-    <symbol id="green-horns" viewBox="0 0 128 128">
-      <use href="#shadow"/>
-      <use href="#horns"/>
-      <use href="#hatchling" color="#78ba69"/>
-    </symbol>
-    <symbol id="green-horns-wings" viewBox="0 0 128 128">
-      <use href="#shadow"/>
-      <use href="#wings"/>
-      <use href="#horns"/>
-      <use href="#hatchling" color="#78ba69"/>
+      <use href="#hatchling" color="#8b9aa5"/>
     </symbol>
   </defs>
 </svg>
