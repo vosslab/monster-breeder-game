@@ -7,18 +7,15 @@ contract to score.
 **[Play Monster Yahtzee in your browser](https://vosslab.github.io/monster-breeder-game/)**
 
 <!-- screenshots:begin (managed by screenshot-docs) -->
-![Two green offspring held for Green Trio, with three purple offspring ready to reroll](docs/screenshots/held_roll.webp)
+![Two green offspring with horns held for the first challenge, with three purple offspring ready to reroll](docs/screenshots/held_roll.webp)
 <!-- screenshots:end -->
 
-## Try for Green Trio
+## Your first challenge
 
-Pick a pair labeled 50% green. Its body-color cross is
-`Aa x aa`, so each offspring has a 1-in-2 chance of being green. The all-heterozygous
-pair, `Aa x Aa`, gives each offspring a 1-in-4 chance.
-
-Roll five offspring. If two are green, click those two to hold them and reroll
-the other three. One more green qualifies for **Green Trio**. You can take its
-20 points now or use a remaining roll to pursue another contract.
+Breed three green monsters with horns. Compare each pair's chance of producing
+that combination, then roll five offspring. Hold the matches and reroll the
+others. Wings are optional for this contract. Collect 30 points when three match,
+or move on for zero after the last roll. Round two opens the full scorecard.
 
 ## Read the dice
 

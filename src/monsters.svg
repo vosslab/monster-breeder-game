@@ -2,13 +2,13 @@
   <defs>
     <ellipse id="shadow" cx="65" cy="115" rx="35" ry="4" fill="#46324c" opacity=".15"/>
     <g id="left-wing" stroke="#34263d" stroke-linejoin="round">
-      <path d="M42 82 Q22 77 8 88 Q13 70 4 64 Q12 54 3 36 Q26 39 40 58 Z" fill="#51b8c0" stroke-width="3.4"/>
-      <path d="M38 73 Q21 50 8 41 M38 73 Q22 61 7 64 M38 73 Q21 72 11 83" fill="none" stroke="#256c79" stroke-width="2"/>
+      <path d="M43 83 Q24 71 6 95 Q11 76 2 72 Q10 52 3 24 Q22 30 36 45 L43 58 Z" fill="#70ddeb" stroke-width="3.4"/>
+      <path d="M38 70 Q23 45 7 30 M38 70 Q19 59 5 72 M38 70 Q21 73 9 89" fill="none" stroke="#256c79" stroke-width="2"/>
     </g>
     <g id="wings"><use href="#left-wing"/><use href="#left-wing" transform="translate(128) scale(-1 1)"/></g>
     <g id="left-horn" stroke-linejoin="round">
-      <path d="M39 44 C26 37 23 20 31 7 Q34 21 49 27 Q57 33 52 41 Z" fill="#ffc963" stroke="#39273b" stroke-width="3.6"/>
-      <path d="M29 23 Q32 27 38 27 M33 33 Q40 35 45 31" fill="none" stroke="#aa672e" stroke-linecap="round" stroke-width="2.2"/>
+      <path d="M39 46 C22 41 13 23 20 4 Q25 17 46 22 Q58 27 54 39 Z" fill="#ffc963" stroke="#39273b" stroke-width="3.6"/>
+      <path d="M20 16 Q25 22 33 22 M24 30 Q32 34 42 28" fill="none" stroke="#aa672e" stroke-linecap="round" stroke-width="2.2"/>
     </g>
     <g id="horns"><use href="#left-horn"/><use href="#left-horn" transform="translate(129 -2) scale(-1 1)"/></g>
     <g id="feet" stroke="#36263e" stroke-width="3.6" stroke-linejoin="round" fill="currentColor">

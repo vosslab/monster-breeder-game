@@ -17,6 +17,12 @@
 
 - Added a theme selector with system, light, and dark appearance and a saved preference.
 
+- Introduced a guided Crowned Greens opening round with pair-specific odds and visible
+  matches. Enlarged horns, wings, and offspring portraits.
+
+- Show held Crowned Greens in a three-place nest and preview the probability of finishing
+  with the next reroll.
+
 ### Developer Tests and Notes
 
 - Added genetics, game-rule, persistence, and browser coverage for holding,

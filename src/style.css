@@ -401,3 +401,25 @@ h1 span {
   padding: 0.2rem;
   font: inherit;
 }
+
+.guide { max-width: 64rem; margin: 1.25rem auto; overflow: hidden; }
+.goal { display: flex; align-items: center; gap: 1rem; padding: 1.2rem; }
+.goal .monster { width: 6rem; height: 6rem; flex: none; }
+.goal h2 { font: clamp(1.5rem, 4vw, 2.6rem) "Young Serif", Georgia, serif; margin: 0; }
+.goal p { margin: 0 0 0.3rem; font-weight: 700; }
+.guide-hint, .guide-status { margin: 0 1.25rem 1rem; }
+.guide .squares summary { cursor: pointer; font-weight: 700; }
+.offspring .monster { width: min(100%, 7rem); height: auto; aspect-ratio: 1; }
+.offspring strong { text-transform: capitalize; font-size: .9rem; }
+.offspring small { font-weight: 500; }
+.match { border: 1px solid currentColor; border-radius: 1rem; padding: .1rem .55rem; font-size: .75rem; }
+.guide .offspring:disabled { opacity: 1; }
+@media (max-width: 52rem) {
+  .guide { margin: .65rem; }
+  .offspring-grid { grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr)); }
+}
+
+.clutch { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; margin: 0 1.25rem 1rem; }
+.clutch > div { display: flex; align-items: center; justify-content: space-around; width: 9rem; height: 3rem; border-radius: 2rem; background: light-dark(#e9e1d1, #403747); }
+.clutch .monster { width: 2.75rem; height: 2.75rem; }
+.egg { width: 1.55rem; height: 2rem; border: 2px dashed light-dark(#76664f, #bfad96); border-radius: 50% 50% 45% 45% / 62% 62% 38% 38%; }
