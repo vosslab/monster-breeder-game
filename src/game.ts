@@ -60,74 +60,105 @@ export type ContractId =
   | "identical-quintuplets"
   | "triple-recessive"
   | "opening-challenge";
-export type Contract = { id: ContractId; name: string; description: string; points: number };
+export type Contract = {
+  id: ContractId;
+  name: string;
+  description: string;
+  points: number;
+  round: number;
+};
 export const CONTRACTS: readonly Contract[] = [
   {
     id: "feature-trio",
+    round: 2,
     name: "Spotlight Trio",
     description: "Three monsters expressing the spotlight trait",
     points: 15,
   },
   {
     id: "feature-herd",
+    round: 4,
     name: "Feature Sweep",
     description: "All five expressing the spotlight trait",
     points: 50,
   },
   {
     id: "green-specialists",
+    round: 3,
     name: "Green Specialists",
     description: "Three green monsters expressing the spotlight trait",
     points: 40,
   },
-  { id: "purple-parade", name: "Purple Parade", description: "Five purple monsters", points: 5 },
-  { id: "horn-club", name: "Horn Club", description: "Five horned monsters", points: 5 },
+  {
+    id: "purple-parade",
+    round: 2,
+    name: "Purple Parade",
+    description: "Five purple monsters",
+    points: 5,
+  },
+  { id: "horn-club", round: 2, name: "Horn Club", description: "Five horned monsters", points: 5 },
   {
     id: "green-trio",
+    round: 2,
     name: "Green Trio",
     description: "At least three green monsters",
     points: 15,
   },
   {
     id: "flying-greens",
+    round: 3,
     name: "Flying Greens",
     description: "At least three green winged monsters",
     points: 25,
   },
   {
     id: "flightless-herd",
+    round: 3,
     name: "Flightless Herd",
     description: "Five wingless monsters",
     points: 50,
   },
   {
     id: "full-house",
+    round: 1,
     name: "Full House",
     description: "Three and two of distinct phenotypes",
     points: 65,
   },
-  { id: "monster-zoo", name: "Monster Zoo", description: "Five distinct phenotypes", points: 10 },
+  {
+    id: "monster-zoo",
+    round: 4,
+    name: "Monster Zoo",
+    description: "Five distinct phenotypes",
+    points: 10,
+  },
   {
     id: "identical-quintuplets",
+    round: 4,
     name: "Identical Quintuplets",
     description: "Five identical whole phenotypes",
     points: 100,
   },
   {
     id: "triple-recessive",
+    round: 3,
     name: "Triple Recessive",
     description: "At least one aabbcc monster, either coat",
     points: 30,
   },
   {
     id: "opening-challenge",
+    round: 1,
     name: "Opening Challenge",
     description: "Three monsters matching both opening traits",
     points: 15,
   },
 ];
 
-export const ROUNDS_PER_GAME = CONTRACTS.length;
+export const ROUNDS_PER_GAME = Math.max(...CONTRACTS.map((contract) => contract.round));
+export function roundContracts(round: number): readonly Contract[] {
+  return CONTRACTS.filter((contract) => contract.round === round);
+}
 
 export type Offspring = { genotype: RoundGenotype; phenotype: Phenotype; held: boolean };
 export type Phase = "choose-pair" | "rolling" | "score" | "game-over";
@@ -307,7 +338,7 @@ export function scoreContract(state: GameState, id: ContractId): GameState {
   if ((state.phase !== "rolling" && state.phase !== "score") || state.rollNumber === 0)
     throw new Error("Roll before scoring.");
   if (state.results[id] !== undefined) throw new Error("That contract is already used.");
-  const contract = CONTRACTS.find((candidate) => candidate.id === id);
+  const contract = roundContracts(state.round).find((candidate) => candidate.id === id);
   if (!contract) throw new Error("Choose a contract on the scorecard.");
   const results: GameState["results"] = {
     ...state.results,
@@ -315,11 +346,14 @@ export function scoreContract(state: GameState, id: ContractId): GameState {
       ? "fulfilled"
       : "scratched",
   };
-  const gameOver = Object.keys(results).length === ROUNDS_PER_GAME;
+  const complete = roundContracts(state.round).every(
+    (contract) => results[contract.id] !== undefined,
+  );
+  const gameOver = complete && state.round === ROUNDS_PER_GAME;
   return {
     ...state,
-    extras: gameOver ? [] : nextFeatures(state.extras),
-    round: gameOver ? state.round : state.round + 1,
+    extras: gameOver ? [] : complete ? nextFeatures(state.extras) : state.extras,
+    round: complete && !gameOver ? state.round + 1 : state.round,
     rollNumber: 0,
     phase: gameOver ? "game-over" : "choose-pair",
     selectedPairId: undefined,

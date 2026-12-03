@@ -30,9 +30,14 @@ test("first challenge teaches holding and awards the matching contract", async (
   });
   await page.getByRole("button", { name: "Reroll 3 monsters" }).click();
   await page.getByRole("button", { name: "Collect 15 points" }).click();
-  await expect(page.getByText("Round 2 of 13")).toBeVisible();
+  await expect(page.getByText("Round 1 of 4")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Contract scorecard" })).toBeVisible();
   await expect(page.locator('[data-score="opening-challenge"]')).toHaveText("15 points");
+  await page.reload();
+  await page.locator('[data-pair="all-mixed"]').click();
+  await page.locator("[data-roll]").click();
+  await page.locator('[data-score="full-house"]').click();
+  await expect(page.getByText("Round 2 of 4")).toBeVisible();
 });
 
 test("a missed challenge opens the scorecard on mobile in dark mode", async ({ page }) => {
@@ -54,7 +59,7 @@ test("a missed challenge opens the scorecard on mobile in dark mode", async ({ p
   await page.getByRole("button", { name: "Reroll 5 monsters" }).click();
   await page.screenshot({ path: "/tmp/monster-guide-mobile.png", fullPage: true });
   await page.getByRole("button", { name: "Continue with 0 points" }).click();
-  await expect(page.getByText("Round 2 of 13")).toBeVisible();
+  await expect(page.getByText("Round 1 of 4")).toBeVisible();
 });
 
 test("theme follows the system and remembers a player override", async ({ page }) => {

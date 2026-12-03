@@ -2,6 +2,8 @@
 
 ### Additions and New Features
 
+- Group contracts into four gene-level scorecards. Finish one contract per turn and advance only when the round card is filled.
+
 - Score Identical Quintuplets when all five offspring share their whole phenotype.
 
 - Raised Full House to 65 points to account for its difficulty on diverse crosses. Flightless Herd remains 50 points.

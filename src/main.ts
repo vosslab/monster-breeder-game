@@ -1,5 +1,6 @@
 import {
   CONTRACTS,
+  roundContracts,
   coreForRound,
   openingMatch,
   openingTraits,
@@ -194,7 +195,7 @@ function pairCard(pair: Pair): string {
     const matches = board.cells.filter((cell) => cell.genotype === recessive).length;
     return `${matches * 25}% ${recessiveTraits[locus]}`;
   });
-  if (state.round === 1) {
+  if (state.round === 1 && !state.results["opening-challenge"]) {
     odds.splice(0, odds.length, `${openingChance(pair) * 100}% chance of matching both traits`);
   }
   return `<button class="pair${selected}" data-pair="${pair.id}" type="button" ${selectable ? "" : "disabled"}><span class="pair-monsters">${monsterIcon(pair.left)}${monsterIcon(pair.right)}</span><span>Breeding pair</span><strong>${coreLabel(pair.left)} x ${coreLabel(pair.right)}</strong><small>${odds.join(" / ")}</small></button>`;
@@ -210,7 +211,7 @@ function dieCard(die: Offspring, index: number): string {
     ...(die.genotype.C ? [die.phenotype.wings ? "winged" : "no wings"] : []),
     ...(die.genotype.D ? [die.phenotype.bumpy ? "bumpy" : "smooth"] : []),
   ].join(", ");
-  return `<button class="offspring${held}${fresh}" data-die="${index}" type="button" aria-pressed="${die.held}" ${canHold ? "" : "disabled"}><span class="sr-only">${die.held ? "Release" : "Hold"} ${genotypeText(die.genotype)}</span>${phenotypeIcon(die)}<strong>${[phenotype, ...state.extras.filter((locus) => die.genotype[locus] === locus.toLowerCase().repeat(2)).map((locus) => EXTRA_TRAITS[locus])].join(", ")}</strong><small>${coreLabel(die.genotype)}</small>${state.round === 1 && matchesChallenge(die) ? "<b class=match>Goal match</b>" : ""}<em>${die.held ? "Held" : "Reroll"}</em></button>`;
+  return `<button class="offspring${held}${fresh}" data-die="${index}" type="button" aria-pressed="${die.held}" ${canHold ? "" : "disabled"}><span class="sr-only">${die.held ? "Release" : "Hold"} ${genotypeText(die.genotype)}</span>${phenotypeIcon(die)}<strong>${[phenotype, ...state.extras.filter((locus) => die.genotype[locus] === locus.toLowerCase().repeat(2)).map((locus) => EXTRA_TRAITS[locus])].join(", ")}</strong><small>${coreLabel(die.genotype)}</small>${state.round === 1 && !state.results["opening-challenge"] && matchesChallenge(die) ? "<b class=match>Goal match</b>" : ""}<em>${die.held ? "Held" : "Reroll"}</em></button>`;
 }
 
 function contractProgress(contract: Contract): string {
@@ -251,11 +252,8 @@ function contractProgress(contract: Contract): string {
 }
 
 function scorecard(): string {
-  return CONTRACTS.filter(
-    (contract) =>
-      state.round >= 3 ||
-      !["flightless-herd", "flying-greens", "triple-recessive"].includes(contract.id),
-  )
+  const contracts = state.phase === "game-over" ? CONTRACTS : roundContracts(state.round);
+  return [...contracts]
     .sort((left, right) => left.points - right.points)
     .map((contract) => {
       const result = state.results[contract.id];
@@ -375,7 +373,7 @@ function guidedRound(pairs: readonly Pair[], pair?: Pair): string {
     : success
       ? "Your monsters meet the challenge. Collect your points to open the scorecard."
       : remaining === 0
-        ? "The last roll is in. Continue to choose your own contracts next round."
+        ? "The last roll is in. Record zero to continue this round."
         : !replacements
           ? "Release a monster to roll again."
           : "Click matching monsters to hold them, then reroll the others.";
@@ -419,9 +417,9 @@ function render(): void {
   const scoring = state.phase === "score";
   const start = state.phase === "choose-pair";
   root.innerHTML =
-    state.round === 1
+    state.round === 1 && !state.results["opening-challenge"]
       ? guidedRound(pairs, pair)
-      : `<header><div><p class="eyebrow">Mendelian monster dice</p><h1>Monster <span>Yahtzee</span></h1></div><div class="round"><strong>Round ${state.round} of ${ROUNDS_PER_GAME}</strong><span>${totalScore(state)} points</span></div></header><main class="layout"><aside class="scorecard"><h2>Contract scorecard</h2><p>After any roll, score a matching contract or take zero points.</p><ol>${scorecard()}</ol></aside><section class="play"><div class="intro"><h2>${scoring ? "Choose a contract" : `Roll ${state.rollNumber} of 3`}</h2><p>${message}</p></div><section class="pair-picker"><h3>Choose this round's parents</h3><p>${featuredTraits()}</p><div>${pairs.map(pairCard).join("")}</div></section><section class="offspring-grid" aria-label="Five potential offspring">${state.offspring.map(dieCard).join("")}</section><div class="actions"><button class="roll" data-roll type="button" ${state.phase !== "rolling" || scoring ? "disabled" : ""}>${state.rollNumber === 0 ? "Roll five offspring" : state.rollNumber < 3 ? `Reroll unheld (${3 - state.rollNumber} remaining)` : "Choose a contract"}</button>${start ? "<span>Choose a pair to begin this round.</span>" : scoring ? "<span>Score a category to start the next round.</span>" : "<span>Click a monster to hold or release it. Rerolls generate replacement offspring.</span>"}</div>${
+      : `<header><div><p class="eyebrow">Mendelian monster dice</p><h1>Monster <span>Yahtzee</span></h1></div><div class="round"><strong>Round ${state.round} of ${ROUNDS_PER_GAME}</strong><span>${totalScore(state)} points</span></div></header><main class="layout"><aside class="scorecard"><h2>Contract scorecard</h2><p>Score one contract per turn. Fill every row to finish this round.</p><ol>${scorecard()}</ol></aside><section class="play"><div class="intro"><h2>${scoring ? "Choose a contract" : `Roll ${state.rollNumber} of 3`}</h2><p>${message}</p></div><section class="pair-picker"><h3>Choose parents for this turn</h3><p>${featuredTraits()}</p><div>${pairs.map(pairCard).join("")}</div></section><section class="offspring-grid" aria-label="Five potential offspring">${state.offspring.map(dieCard).join("")}</section><div class="actions"><button class="roll" data-roll type="button" ${state.phase !== "rolling" || scoring ? "disabled" : ""}>${state.rollNumber === 0 ? "Roll five offspring" : state.rollNumber < 3 ? `Reroll unheld (${3 - state.rollNumber} remaining)` : "Choose a contract"}</button>${start ? "<span>Choose a pair to begin this turn.</span>" : scoring ? "<span>Score a contract to finish this turn.</span>" : "<span>Click a monster to hold or release it. Rerolls generate replacement offspring.</span>"}</div>${
           pair === undefined
             ? ""
             : `<section class="squares"><h2>Punnett squares</h2><p>Each replacement samples one cell from every independently assorted gene.</p><div>${coreForRound(

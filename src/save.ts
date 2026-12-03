@@ -20,7 +20,7 @@ import {
 } from "./genetics";
 
 export const SAVE_KEY = "monster-yahtzee.game";
-export const SAVE_VERSION = 4;
+export const SAVE_VERSION = 5;
 export type SavedGame = { version: typeof SAVE_VERSION; state: GameState };
 export type LoadResult =
   | { kind: "empty" }
@@ -85,10 +85,19 @@ function validResults(value: unknown): value is GameState["results"] {
 }
 
 function phaseMatchesRound(state: GameState): boolean {
-  const completed = Object.keys(state.results).length;
-  if ((state.phase === "game-over") !== (completed === ROUNDS_PER_GAME)) return false;
-  const expectedRound = Math.min(completed + 1, ROUNDS_PER_GAME);
-  if (state.round !== expectedRound) return false;
+  const pending = CONTRACTS.filter((contract) => state.results[contract.id] === undefined);
+  if ((state.phase === "game-over") !== (pending.length === 0)) return false;
+  if (
+    state.round !==
+    (pending.length ? Math.min(...pending.map((contract) => contract.round)) : ROUNDS_PER_GAME)
+  )
+    return false;
+  if (
+    CONTRACTS.some(
+      (contract) => contract.round > state.round && state.results[contract.id] !== undefined,
+    )
+  )
+    return false;
   if (state.phase === "choose-pair")
     return (
       state.rollNumber === 0 && state.selectedPairId === undefined && state.offspring.length === 0

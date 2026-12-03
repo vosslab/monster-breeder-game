@@ -15,7 +15,7 @@ contract to score.
 Breed three monsters matching both opening traits. Each game draws two distinct genes from body color, horns, wings, and coat. Compare each pair's chance of producing
 that combination, then roll five offspring. Hold the matches and reroll the
 others. Collect 15 points when three match,
-or move on for zero after the last roll. Round two opens the full scorecard.
+or move on for zero after the last roll. That finishes the opening turn. Fill the remaining contract to advance to round two.
 
 ## Read the dice
 
@@ -33,8 +33,8 @@ Full House and Monster Zoo.
 | `C/c` | Wings              | No wings            |
 | `D/d` | Smooth coat        | Bumpy coat          |
 
-You get up to three rolls per round. Score one unused contract after any roll,
-or scratch it for zero. Thirteen rounds fill the scorecard. Full House looks for
+You get up to three rolls per turn. Score one unused contract after any roll,
+or scratch it for zero. The 13 contracts are split across four rounds. Each round keeps its gene set until every contract on its scorecard has been scored or scratched. Full House looks for
 three monsters of one appearance and two of another. Identical Quintuplets
 requires all five to share every expressed trait, including the spotlight trait when active.
 
