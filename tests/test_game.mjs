@@ -8,6 +8,7 @@ import {
   activeLoci,
   allContracts,
   availablePairs,
+  continueToNextRound,
   contractProgress,
   createNewGame,
   getRound,
@@ -152,13 +153,23 @@ test("a final hatch offers every remaining contract as a scratch route", () => {
 
 test("all round contracts resolve during a complete game", () => {
   let state = createNewGame(low);
+  const completedRounds = [];
   for (let turn = 0; turn < CONTRACTS.length; turn += 1) {
+    const round = getRound(state);
     state = rollUnheld(selectPair(state, availablePairs(state)[0].id), low);
     while (getTurnActions(state).scoreable.length === 0) state = rollUnheld(state, low);
     const contract = getTurnActions(state).scoreable[0];
     assert.ok(contract);
     state = scoreContract(state, contract);
+    if (getRound(state) !== round) {
+      assert.equal(state.turn.kind, "round-complete");
+      assert.equal(getTurnActions(state).canSelectPair, false);
+      completedRounds.push(round);
+      state = continueToNextRound(state);
+      assert.equal(getTurnActions(state).canSelectPair, true);
+    }
   }
+  assert.deepEqual(completedRounds, [1, 2, 3]);
   assert.equal(Object.keys(state.results).length, allContracts(state).length);
   assert.equal(getRound(state), 4);
   assert.equal(state.turn.kind, "finished");

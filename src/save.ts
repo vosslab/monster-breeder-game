@@ -118,8 +118,11 @@ function validState(value: unknown): value is GameState {
   if (complete !== (state.turn.kind === "finished")) return false;
   const { turn } = state;
   if (turn.kind === "round-complete")
-    return round > 1 && CONTRACTS.every(
-      (contract) => contract.round !== round || state.results[contract.id] === undefined,
+    return (
+      round > 1 &&
+      CONTRACTS.every(
+        (contract) => contract.round !== round || state.results[contract.id] === undefined,
+      )
     );
   if (turn.kind === "ready") return availablePairs(state).some(({ id }) => id === turn.pairId);
   return offspringAreReachable(state);

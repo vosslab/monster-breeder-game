@@ -37,7 +37,7 @@ import {
   type Phenotype,
   type RoundGenotype,
 } from "./genetics";
-import { contractArtwork, portrait } from "./monster_art";
+import { contractArtwork, portrait, traitIcon } from "./monster_art";
 import { loadGame, saveGame } from "./save";
 
 const host = document.querySelector<HTMLElement>("#game");
@@ -388,7 +388,8 @@ function updateRoundHeader(round: number, contracts: readonly Contract[]): void 
   const resolved = contracts.filter(({ id }) => state.results[id] !== undefined).length;
   slot("[data-round]").textContent =
     `Round ${round} \u00b7 ${activeLoci(state, round).length} genes tested \u00b7 ${totalScore(state)} points`;
-  slot("[data-round-progress-label]").textContent = `${resolved} of ${contracts.length} contracts resolved`;
+  slot("[data-round-progress-label]").textContent =
+    `${resolved} of ${contracts.length} contracts resolved`;
   const progress = slot<HTMLProgressElement>("#round-progress");
   progress.max = contracts.length;
   progress.value = resolved;
@@ -399,7 +400,14 @@ function updateScorecard(actions: TurnActions): void {
   slot("[data-scorecard]").innerHTML = [...roundContracts(state)]
     .sort((left, right) => left.points - right.points)
     .map((contract) => {
-      const { id, name, description, points } = contract;
+      const { id, name, description, points, rule } = contract;
+      const targets = rule.kind === "all" ? [rule.target] : "targets" in rule ? rule.targets : [];
+      const requirements = targets
+        .map(
+          (target) =>
+            `<span class="contract-trait">${traitIcon(target)}${phenotypeLabel(target.locus, target.outcome)}</span>`,
+        )
+        .join(targets.length === 2 ? " and " : ", ");
       const result = state.results[id];
       const [matched, needed] = contractProgress(contract, offspring);
       const complete = matched >= needed;
@@ -417,11 +425,11 @@ function updateScorecard(actions: TurnActions): void {
         ? `<button data-score="${id}" type="button" aria-describedby="contract-${id}">${complete ? `Score ${name} \u00b7 ${points} points` : `Scratch ${name} \u00b7 0 points`}</button>`
         : "";
       return `<li class="contract" data-status="${status}">
-        ${contractArtwork(contract.rule, activeLoci(state, contract.round))}
+        ${contractArtwork(rule, activeLoci(state, contract.round))}
         <div class="contract-copy">
           <strong id="contract-${id}">${name}</strong>
           <small class="contract-status">${label}</small>
-          <span>${description}</span>${progress}
+          <span>${description} ${requirements}</span>${progress}
         </div>
         ${scoreButton}</li>`;
     })

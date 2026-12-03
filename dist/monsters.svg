@@ -1,5 +1,19 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
   <defs>
+    <g id="ice-cube-icon" stroke="#195473" stroke-width="1.5" stroke-linejoin="round">
+      <path fill="#c7f6ff" d="m2 6 5-4 15 1-5 4Z"/>
+      <path fill="#88dafa" d="m2 6 15 1v15L2 21Z"/>
+      <path fill="#43b8de" d="m17 7 5-4v14l-5 5Z"/>
+      <path d="M5 10v6m0 2 5 1" fill="none" stroke="#f1feff" stroke-linecap="round"/>
+    </g>
+    <g id="fleece-tuft" stroke="#392a42" stroke-width="1.6" stroke-linejoin="round">
+      <path fill="#efcd9b" d="M5 17C1 17 1 12 4 11 2 7 6 5 9 7 9 2 15 2 16 7 20 5 23 8 20 11 24 14 21 18 17 17 16 22 9 23 9 18 7 20 5 19 5 17Z"/>
+      <path fill="none" stroke="#fff0c8" stroke-linecap="round" d="M6 13Q7 10 10 11m3 2q2-3 4-2"/>
+    </g>
+    <g id="straight-arm" stroke-linecap="round">
+      <path d="M4 19L20 5" stroke="#392a42" stroke-width="6"/>
+      <path d="M4 19L20 5" stroke="#e4a177" stroke-width="3"/>
+    </g>
     <symbol id="bumps" viewBox="0 0 128 128">
       <g fill="#ffbc67" stroke="#47293e" stroke-width="2.8">
         <path d="M30 84 Q23 75 31 72 Q37 70 39 80Z M90 84 Q93 72 100 74 Q109 78 99 88Z"/>

@@ -19,6 +19,7 @@ test("lets a first-hatch Full House score while its opening goal is still short"
   });
   await page.goto("/");
   const scorecard = page.locator("[data-scorecard]");
+  await expect(page.getByRole("progressbar", { name: "0 of 2 contracts resolved" })).toBeVisible();
   await expect(scorecard.getByText("Open · 65 points")).toBeVisible();
 
   await page.getByRole("radio", { name: "Focused" }).check();
@@ -43,13 +44,17 @@ test("lets a first-hatch Full House score while its opening goal is still short"
   await expect(page.locator("[data-turn-heading]")).toBeFocused();
   await expect(page.getByRole("status")).toContainText(/Full House.*65/i);
   await expect(scorecard.getByText("Scored 65 points", { exact: true })).toBeVisible();
+  await expect(
+    page.getByRole("progressbar", { name: "1 of 2 contracts resolved" }),
+  ).toHaveAttribute("value", "1");
 
   await selectAndHatch(page, "focused");
   await page.locator("[data-roll]").click();
   await page.locator("[data-roll]").click();
-  await expect(page.locator("[data-score='opening-challenge']")).toContainText(
-    /scratch.*0 points/i,
-  );
+  const scratch = page.getByRole("button", { name: /scratch opening challenge.*0 points/i });
+  await scratch.click();
+  await expect(page.getByRole("heading", { name: "Round 1 complete!" })).toBeVisible();
+  await expect(page.getByText("65 points this round")).toBeVisible();
 });
 
 test("keeps selected family information, comparison, and holds stable through a reroll", async ({
@@ -141,13 +146,43 @@ test("remains usable at compact and wide viewports and completes a full scorecar
     }
   }
   const roundLabels = new Set<string>();
+  const completedRounds: string[] = [];
+  const roundComplete = page.getByRole("heading", { name: /^round \d+ complete!$/i });
   for (let turn = 0; turn < 13; turn += 1) {
     const header = await page.locator("[data-round]").innerText();
     roundLabels.add(header.replace(/ · \d+ points$/, ""));
     await selectAndHatch(page);
     await finishTurn(page);
+    if (await roundComplete.isVisible()) {
+      await expect(roundComplete).toBeFocused();
+      completedRounds.push(await roundComplete.innerText());
+      const contractCount = completedRounds.length === 1 ? 2 : 4;
+      const progress = page.getByRole("progressbar", {
+        name: `${contractCount} of ${contractCount} contracts resolved`,
+      });
+      await expect(progress).toHaveAttribute("value", String(contractCount));
+      const nextRound = completedRounds.length + 1;
+      await expect(page.getByText(`Next round tests ${nextRound + 1} genes.`)).toBeVisible();
+      const next = page.getByRole("button", { name: `Continue to round ${nextRound}` });
+      if (nextRound === 2) {
+        await page.setViewportSize({ width: 320, height: 600 });
+        await page.reload();
+        await expect(roundComplete).toBeVisible();
+        await expect(progress).toBeVisible();
+        expect(await page.locator("body").evaluate((body) => body.scrollWidth)).toBeLessThanOrEqual(
+          320,
+        );
+      }
+      await next.press("Enter");
+      await expect(page.getByRole("heading", { name: "Choose parents" })).toBeFocused();
+      await expect(
+        page.getByRole("progressbar", { name: /^0 of \d+ contracts resolved$/ }),
+      ).toHaveAttribute("value", "0");
+      if (nextRound === 2) await page.setViewportSize({ width: 1280, height: 844 });
+    }
     if (await page.locator("[data-final-heading]").isVisible()) break;
   }
+  expect(completedRounds).toEqual(["Round 1 complete!", "Round 2 complete!", "Round 3 complete!"]);
   await expect(page.locator("[data-final-heading]")).toBeVisible();
   await expect(page.locator("[data-final-heading]")).toBeFocused();
   expect([...roundLabels]).toEqual([
@@ -168,9 +203,13 @@ test("uses the desktop workspace for a full clutch", async ({ page }) => {
   });
   await page.goto("/");
   const startingParent = await page.locator(".pair-monsters .monster").first().boundingBox();
-  await expect(
-    page.locator(".contract").filter({ hasText: "Opening Challenge" }).locator("svg"),
-  ).toHaveCount(3);
+  const opening = page.locator(".contract").filter({ hasText: "Opening Challenge" });
+  await expect(opening.locator(".contract-art svg")).toHaveCount(3);
+  for (const trait of ["A: Purple", "B: Hornless"]) {
+    const icon = opening.getByText(trait, { exact: true }).locator(".trait-icon");
+    await expect(icon).toBeVisible();
+    await expect(icon).toHaveAttribute("aria-hidden", "true");
+  }
   const fullHouse = page.locator(".contract").filter({ hasText: "Full House" });
   await expect(fullHouse.locator(".contract-group").first().locator("svg")).toHaveCount(3);
   await expect(fullHouse.locator(".contract-group").last().locator("svg")).toHaveCount(2);

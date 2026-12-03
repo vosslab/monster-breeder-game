@@ -52,13 +52,17 @@
       </form>
     </dialog>
     <main id="game">
-      <div data-turn hidden>
-        <header class="game-header">
-          <div>
-            <h1>Monster <span>Yahtzee</span></h1>
+      <header class="game-header" hidden>
+        <h1>Monster <span>Yahtzee</span></h1>
+        <div class="round">
+          <p data-round></p>
+          <div class="round-progress">
+            <label for="round-progress" data-round-progress-label></label>
+            <progress id="round-progress" value="0"></progress>
           </div>
-          <p class="round" data-round></p>
-        </header>
+        </div>
+      </header>
+      <div data-turn hidden>
         <div class="layout">
           <section class="play">
             <section class="breeding-panel">
@@ -96,6 +100,13 @@
           </aside>
         </div>
       </div>
+      <section class="end round-complete" aria-labelledby="round-complete-title" hidden>
+        <h2 id="round-complete-title" tabindex="-1"></h2>
+        <div class="celebration-art" aria-hidden="true"></div>
+        <p data-round-points></p>
+        <p data-next-round-genes></p>
+        <button data-continue-round type="button"></button>
+      </section>
       <section class="end" data-final hidden>
         <p class="eyebrow">Final score</p>
         <h1 tabindex="-1" data-final-heading></h1>

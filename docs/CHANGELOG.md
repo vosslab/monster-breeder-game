@@ -2,6 +2,8 @@
 
 ### Additions and New Features
 
+- Put small trait illustrations beside the gene labels in contract requirements.
+
 - Show contract progress during play and an illustrated round completion screen
   with the points earned and the next round's gene count.
 

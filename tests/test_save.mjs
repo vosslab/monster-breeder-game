@@ -69,6 +69,20 @@ test("restores a Full House result before the opening challenge", () => {
   assert.deepEqual(restored.results, { "full-house": "fulfilled" });
 });
 
+test("restores a round completion only at a round boundary", () => {
+  resetStorage();
+  const state = game.createNewGame(() => 0);
+  const completion = { ...state, turn: { kind: "round-complete" } };
+  assertInvalid({ version: SAVE_VERSION, state: completion });
+  const results = { "full-house": "fulfilled", "opening-challenge": "scratched" };
+  assertRestores({ ...completion, results });
+  assertInvalid({
+    version: SAVE_VERSION,
+    state: { ...completion, results: { ...results, "green-trio": "scratched" } },
+  });
+  assertRestores({ ...state, results });
+});
+
 test("rejects malformed deals and extra or missing offspring families", () => {
   resetStorage();
   const state = rolledGame();

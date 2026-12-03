@@ -356,6 +356,17 @@ summary:focus-visible {
   display: grid;
   gap: 0.2rem;
 }
+.contract-trait {
+  display: inline-block;
+  max-inline-size: 100%;
+  font-weight: 750;
+}
+.trait-icon {
+  inline-size: 1.3em;
+  block-size: 1.3em;
+  margin-inline-end: 0.22em;
+  vertical-align: -0.23em;
+}
 .contract-progress {
   color: var(--muted);
 }

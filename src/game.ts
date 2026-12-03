@@ -3,7 +3,6 @@ import {
   LOCI,
   OUTCOME_LABELS,
   phenotypeFor,
-  phenotypeLabel,
   randomIndex,
   sampleRoundGenotype,
   TRAIT_CATALOG,
@@ -105,10 +104,6 @@ function target(locus: Locus, index: number): Target {
   return { locus, outcome } as Target;
 }
 
-function label(value: Target): string {
-  return phenotypeLabel(value.locus, value.outcome);
-}
-
 export function openingTargets(state: GameState): Opening {
   return openingTargetsFor(activeLoci(state, 1));
 }
@@ -128,29 +123,19 @@ function traitContract(id: ContractId, loci: readonly Locus[]): Contract {
   if (!first || !second) throw new Error(`Round for ${id} needs two trait families.`);
   if (id === "opening-challenge") {
     const targets = openingTargetsFor(loci);
-    return resolved(
-      id,
-      "Opening Challenge",
-      `Three monsters matching ${targets.map(label).join(" and ")}`,
-      {
-        kind: "match",
-        targets,
-        needed: 3,
-      },
-    );
+    return resolved(id, "Opening Challenge", "Three monsters matching", {
+      kind: "match",
+      targets,
+      needed: 3,
+    });
   }
   if (id === "hornless-trio" || id === "green-trio") {
     const value = target(first, id === "hornless-trio" ? -1 : 0);
-    return resolved(
-      id,
-      `${OUTCOME_LABELS[value.outcome]} Trio`,
-      `At least three monsters with ${label(value)}`,
-      {
-        kind: "match",
-        targets: [value],
-        needed: 3,
-      },
-    );
+    return resolved(id, `${OUTCOME_LABELS[value.outcome]} Trio`, "At least three monsters with", {
+      kind: "match",
+      targets: [value],
+      needed: 3,
+    });
   }
   if (
     id === "purple-parade" ||
@@ -160,15 +145,10 @@ function traitContract(id: ContractId, loci: readonly Locus[]): Contract {
   ) {
     const locus = id === "purple-parade" ? second : id === "bumpy-herd" ? first : (third ?? second);
     const value = target(locus, id === "purple-parade" || id === "horn-club" ? 0 : -1);
-    return resolved(
-      id,
-      `${OUTCOME_LABELS[value.outcome]} Herd`,
-      `Five monsters with ${label(value)}`,
-      {
-        kind: "all",
-        target: value,
-      },
-    );
+    return resolved(id, `${OUTCOME_LABELS[value.outcome]} Herd`, "Five monsters with", {
+      kind: "all",
+      target: value,
+    });
   }
   if (id === "green-hornless" || id === "flying-greens") {
     const targets: readonly Target[] =
@@ -178,7 +158,7 @@ function traitContract(id: ContractId, loci: readonly Locus[]): Contract {
     return resolved(
       id,
       `${OUTCOME_LABELS[targets[0]!.outcome]} and ${OUTCOME_LABELS[targets[1]!.outcome]}`,
-      `At least three monsters matching ${targets.map(label).join(" and ")}`,
+      "At least three monsters matching",
       {
         kind: "match",
         targets,
@@ -189,7 +169,7 @@ function traitContract(id: ContractId, loci: readonly Locus[]): Contract {
   if (id === "triple-recessive") {
     if (!third) throw new Error("Triple Traits needs three trait families.");
     const targets = [target(first, -1), target(second, -1), target(third, -1)];
-    return resolved(id, "Triple Traits", `One monster matching ${targets.map(label).join(", ")}`, {
+    return resolved(id, "Triple Traits", "One monster matching", {
       kind: "traits",
       targets,
     });
