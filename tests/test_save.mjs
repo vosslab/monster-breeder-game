@@ -77,3 +77,15 @@ test("a held three-gene offspring resumes as a smooth carrier", () => {
   assert.equal(die.phenotype.bumpy, false);
   assert.equal(die.held, true);
 });
+
+test("previously awarded contract points survive the scoring rebalance", () => {
+  const state = {
+    ...createNewGame(),
+    round: 2,
+    score: 30,
+    usedContracts: ["crowned-greens"],
+    scoredContracts: { "crowned-greens": 30 },
+  };
+  saveGame(state);
+  assert.deepEqual(loadGame().game.state, state);
+});

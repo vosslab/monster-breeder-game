@@ -71,6 +71,20 @@ function child(value: unknown, extras: ExtraLocus[]): value is Offspring {
   );
 }
 
+// Completed rows keep the reward they earned before the odds-based rebalance.
+const previousPoints: Record<ContractId, number> = {
+  "purple-parade": 10,
+  "horn-club": 10,
+  "green-trio": 20,
+  "flying-greens": 30,
+  "flightless-herd": 40,
+  "full-house": 40,
+  "monster-zoo": 50,
+  "identical-quintuplets": 75,
+  "triple-recessive": 100,
+  "crowned-greens": 30,
+};
+
 function scoredContracts(
   value: unknown,
   usedContracts: ContractId[],
@@ -85,7 +99,10 @@ function scoredContracts(
   return keys.every((id) => {
     const contract = CONTRACTS.find((candidate) => candidate.id === id);
     const earned = value[id];
-    return contract !== undefined && (earned === 0 || earned === contract.points);
+    return (
+      contract !== undefined &&
+      (earned === 0 || earned === contract.points || earned === previousPoints[contract.id])
+    );
   });
 }
 

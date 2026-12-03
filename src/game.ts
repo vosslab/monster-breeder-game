@@ -35,6 +35,11 @@ export const PAIRS: readonly Pair[] = [
     right: genome({ A: "AA", B: "bb", C: "CC", D: "DD" }, "dominant"),
   },
   {
+    id: "horns-smooth",
+    left: genome({ A: "aa", B: "BB", C: "Cc", D: "dd" }),
+    right: genome({ A: "Aa", B: "bb", C: "cc", D: "DD" }),
+  },
+  {
     id: "recessive-hunt",
     left: genome({ A: "Aa", B: "Bb", C: "Cc", D: "Dd" }),
     right: genome({ A: "aa", B: "bb", C: "cc", D: "dd" }, "recessive"),
@@ -54,50 +59,50 @@ export type ContractId =
   | "crowned-greens";
 export type Contract = { id: ContractId; name: string; description: string; points: number };
 export const CONTRACTS: readonly Contract[] = [
-  { id: "purple-parade", name: "Purple Parade", description: "Five purple monsters", points: 10 },
-  { id: "horn-club", name: "Horn Club", description: "Five horned monsters", points: 10 },
+  { id: "purple-parade", name: "Purple Parade", description: "Five purple monsters", points: 5 },
+  { id: "horn-club", name: "Horn Club", description: "Five horned monsters", points: 5 },
   {
     id: "green-trio",
     name: "Green Trio",
     description: "At least three green monsters",
-    points: 20,
+    points: 15,
   },
   {
     id: "flying-greens",
     name: "Flying Greens",
     description: "At least three green winged monsters",
-    points: 30,
+    points: 25,
   },
   {
     id: "flightless-herd",
     name: "Flightless Herd",
     description: "Five wingless monsters",
-    points: 40,
+    points: 50,
   },
   {
     id: "full-house",
     name: "Full House",
     description: "Three and two of distinct phenotypes",
-    points: 40,
+    points: 20,
   },
-  { id: "monster-zoo", name: "Monster Zoo", description: "Five distinct phenotypes", points: 50 },
+  { id: "monster-zoo", name: "Monster Zoo", description: "Five distinct phenotypes", points: 10 },
   {
     id: "identical-quintuplets",
     name: "Identical Quintuplets",
     description: "Five identical whole genotypes",
-    points: 75,
+    points: 100,
   },
   {
     id: "triple-recessive",
     name: "Triple Recessive",
     description: "At least one aabbcc monster, either coat",
-    points: 100,
+    points: 30,
   },
   {
     id: "crowned-greens",
     name: "Crowned Greens",
     description: "At least three green horned monsters",
-    points: 30,
+    points: 15,
   },
 ];
 
@@ -138,10 +143,7 @@ export function boardsForPair(id: string): PunnettBoard[] {
 }
 export function availablePairs(state: GameState): readonly Pair[] {
   const rotatingPair = PAIRS[1 + ((state.round - 1) % 3)]!;
-  const recessivePair = getPair("recessive-hunt");
-  const offers = [PAIRS[0]!, rotatingPair];
-  if (rotatingPair !== recessivePair) offers.push(recessivePair);
-  return offers;
+  return [PAIRS[0]!, rotatingPair, getPair("recessive-hunt")];
 }
 export function selectPair(state: GameState, pairId: string): GameState {
   if (state.phase !== "choose-pair" && (state.phase !== "rolling" || state.rollNumber !== 0))

@@ -318,7 +318,7 @@ function guidedRound(pairs: readonly Pair[], pair?: Pair): string {
       : "";
   const action =
     success || remaining === 0
-      ? `<button class="roll" data-score="crowned-greens">${success ? "Collect 30 points" : "Continue with 0 points"}</button>`
+      ? `<button class="roll" data-score="crowned-greens">${success ? `Collect ${CONTRACTS.find((contract) => contract.id === "crowned-greens")!.points} points` : "Continue with 0 points"}</button>`
       : pair
         ? `<button data-roll class="roll" ${rolled && !replacements ? "disabled" : ""}>${rolled ? `Reroll ${replacements} monster${replacements === 1 ? "" : "s"}` : "Roll five offspring"}</button>`
         : "";

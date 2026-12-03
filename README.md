@@ -14,7 +14,7 @@ contract to score.
 
 Breed three green monsters with horns. Compare each pair's chance of producing
 that combination, then roll five offspring. Hold the matches and reroll the
-others. Wings are optional for this contract. Collect 30 points when three match,
+others. Wings are optional for this contract. Collect 15 points when three match,
 or move on for zero after the last roll. Round two opens the full scorecard.
 
 ## Read the dice

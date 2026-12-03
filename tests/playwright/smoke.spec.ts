@@ -26,10 +26,10 @@ test("first challenge teaches holding and awards the matching contract", async (
     Math.random = (): number => 0.9;
   });
   await page.getByRole("button", { name: "Reroll 3 monsters" }).click();
-  await page.getByRole("button", { name: "Collect 30 points" }).click();
+  await page.getByRole("button", { name: "Collect 15 points" }).click();
   await expect(page.getByText("Round 2 of 10")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Contract scorecard" })).toBeVisible();
-  await expect(page.locator('[data-score="crowned-greens"]')).toHaveText("30 points");
+  await expect(page.locator('[data-score="crowned-greens"]')).toHaveText("15 points");
 });
 
 test("a missed challenge opens the scorecard on mobile in dark mode", async ({ page }) => {

@@ -2,6 +2,10 @@
 
 ### Additions and New Features
 
+- Ranked contract rewards by three-roll completion odds using the best available cross for each category. Previously earned scores carry forward.
+
+- Added a rotating pair with BB and DD parents that guarantees horned, smooth offspring.
+
 - Draw two featured genes per scorecard round from the 22 optional traits.
 
 - Expanded inheritance to 26 genes and added an optional E-Z trait inspector.
