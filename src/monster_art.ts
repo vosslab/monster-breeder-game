@@ -22,7 +22,6 @@ const OVERLAYS: readonly [VisibleTrait, string, string][] = [
   ["H", "hefty", "trait-H"],
   ["L", "leafy", "trait-L"],
   ["N", "wide-eyes", "trait-N"],
-  ["P", "prickly", "trait-P"],
   ["Q", "quacking", "trait-Q"],
   ["S", "spicy", "trait-S"],
   ["Y", "pungent", "trait-Y"],
@@ -40,7 +39,7 @@ const TRAIT_ICON_ART: Record<Exclude<Locus, "A">, SpriteCrop> = {
   I: ["ice-cube-icon", "0 0 24 24"],
   L: ["trait-L", "12 69 109 46"],
   N: ["trait-N", "15 19 96 65"],
-  P: ["trait-P", "32 1 54 44"],
+  P: ["trait-P", "32 0 60 44"],
   Q: ["trait-Q", "32 51 81 39"],
   S: ["trait-S", "65 3 57 123"],
   X: ["trait-X", "81 69 37 40"],
@@ -100,6 +99,8 @@ export function portrait(phenotype: Partial<Phenotype>, className = "monster"): 
   const color = phenotype.A === "green" ? "green" : phenotype.A === "purple" ? "purple" : "neutral";
   const horns = phenotype.B === "horned" ? use("horns") : "";
   const wings = phenotype.C === "winged" ? use("wings") : "";
+  const prickles =
+    phenotype.P === "prickly" ? use(color === "neutral" ? "trait-P" : `trait-P-${color}`) : "";
   const finish = phenotype.T === "waxy" ? "waxy" : phenotype.T === "gooey" ? "gooey" : "";
   const overlays = OVERLAYS.filter(([locus, value]) => phenotype[locus] === value)
     .map(([, , symbol]) => use(symbol))
@@ -108,7 +109,7 @@ export function portrait(phenotype: Partial<Phenotype>, className = "monster"): 
   const glowMarks = phenotype.X === "yellow-glow" ? use("trait-X") : "";
   const frost = phenotype.I === "frosted" ? use("trait-I") : "";
 
-  return `<svg class="${safeClassName(className)}" viewBox="0 0 128 128" aria-hidden="true" focusable="false">${glowAura}${wings}${horns}${use(`body-${color}`)}${finish ? use(`trait-T-${finish}`) : ""}${overlays}${glowMarks}${frost}${finish ? use(`finish-${finish}`) : ""}</svg>`;
+  return `<svg class="${safeClassName(className)}" viewBox="0 0 128 128" aria-hidden="true" focusable="false">${glowAura}${wings}${prickles}${horns}${use(`body-${color}`)}${finish ? use(`trait-T-${finish}`) : ""}${overlays}${glowMarks}${frost}${finish ? use(`finish-${finish}`) : ""}</svg>`;
 }
 
 function examplePortrait(loci: readonly Locus[], alternateTraits: readonly number[] = []): string {

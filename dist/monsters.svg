@@ -104,12 +104,22 @@
       </g>
       <g fill="white"><circle cx="53" cy="50" r="3.5"/><circle cx="82" cy="47" r="3.5"/></g>
     </symbol>
+    <g id="prickle-shape" fill="currentColor" stroke="#392a42" stroke-width="2.8" stroke-linejoin="miter" stroke-miterlimit="2">
+      <path id="prickle-flank" d="M39 54 9 34 22 66 36 74Z
+                                 M34 70 5 61 19 87 38 94Z
+                                 M39 89 9 87 29 108 48 107Z"/>
+      <use href="#prickle-flank" transform="translate(128) scale(-1 1)"/>
+      <path d="M43 39 38 11 54 27 62 4 70 27 86 11 82 39Z"/>
+    </g>
     <symbol id="trait-P" viewBox="0 0 128 128">
       <title>Prickly</title>
-      <g stroke="#392a42" stroke-width="3" stroke-linejoin="round">
-        <path fill="#ffe29b" d="M34 60 9 40 19 67 3 62 19 84 4 87 25 98 15 108 41 104 43 92 34 83Z M94 54l18-23-4 32 16-8-13 24 14-1-18 16 12 8-26 2-7-13 11-15Z"/>
-        <path fill="#e38455" d="M47 35 39 12 55 26 62 6 69 26 80 13 78 35Z"/>
-      </g>
+      <use href="#prickle-shape" color="#65747f"/>
+    </symbol>
+    <symbol id="trait-P-green" viewBox="0 0 128 128">
+      <use href="#prickle-shape" color="#4f9047"/>
+    </symbol>
+    <symbol id="trait-P-purple" viewBox="0 0 128 128">
+      <use href="#prickle-shape" color="#824da8"/>
     </symbol>
     <symbol id="trait-Q" viewBox="0 0 128 128">
       <title>Quacking</title>

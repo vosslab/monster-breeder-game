@@ -2,6 +2,8 @@
 
 ### Additions and New Features
 
+- Give Prickly monsters sharper spikes in a darker shade of their body color.
+
 - Widen the desktop scorecard into two columns after the final hatch so all
   of the round's contracts and their actions fit in view.
 
