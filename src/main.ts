@@ -16,7 +16,10 @@ import {
 } from "./game";
 import {
   genotypeLabel,
-  LOCI,
+  CORE_LOCI,
+  type RoundGenotype,
+  EXTRA_TRAITS,
+  genome,
   phenotypeFor,
   createPunnettBoard,
   type Genotype,
@@ -83,7 +86,7 @@ function monsterIcon(genotype: Genotype): string {
   return phenotypeIcon({ genotype, phenotype: phenotypeFor(genotype), held: false });
 }
 
-function genotypeText(genotype: Genotype): string {
+function genotypeText(genotype: RoundGenotype): string {
   return genotypeLabel(genotype);
 }
 
@@ -105,6 +108,20 @@ function apply(next: GameState, note: string, nextFocus?: string): void {
   focusTarget = nextFocus;
   save();
   render();
+}
+
+function genomeDetails(pair: Pair): string {
+  if (!state.extras.length) return "";
+  return `<details><summary>This round’s extra features</summary><p>Two recessive alleles express each listed trait. Hatchlings appear in roll order.</p><ul>${state.extras
+    .map((locus) => {
+      const calls = state.offspring.map((die) => die.genotype[locus]);
+      return `<li><strong>${EXTRA_TRAITS[locus]}</strong> · ${pair.left[locus]} × ${pair.right[locus]} · ${createPunnettBoard(locus, pair.left[locus], pair.right[locus]).cells.filter((cell) => cell.genotype === locus.toLowerCase().repeat(2)).length * 25}%${calls.length ? " · " + calls.join(" / ") : ""}</li>`;
+    })
+    .join("")}</ul></details>`;
+}
+
+function coreLabel(genotype: RoundGenotype): string {
+  return CORE_LOCI.map((locus) => genotype[locus]).join(" ");
 }
 
 function geneBoard(pair: Pair, gene: Locus): string {
@@ -130,15 +147,16 @@ function pairCard(pair: Pair): string {
   const selectable = state.rollNumber === 0;
   const recessiveTraits = { A: "green", B: "hornless", C: "wingless", D: "bumpy" };
   const boards = boardsForPair(pair.id);
-  const odds = boards.map((board) => {
+  const odds = CORE_LOCI.map((locus, index) => {
+    const board = boards[index]!;
     const recessive = board.locus.toLowerCase().repeat(2);
     const matches = board.cells.filter((cell) => cell.genotype === recessive).length;
-    return `${matches * 25}% ${recessiveTraits[board.locus]}`;
+    return `${matches * 25}% ${recessiveTraits[locus]}`;
   });
   if (state.round === 1) {
     odds.splice(0, odds.length, `${greenHornChance(pair) * 100}% chance of green with horns`);
   }
-  return `<button class="pair${selected}" data-pair="${pair.id}" type="button" ${selectable ? "" : "disabled"}><span class="pair-monsters">${monsterIcon(pair.left)}${monsterIcon(pair.right)}</span><span>Breeding pair</span><strong>${genotypeLabel(pair.left)} x ${genotypeLabel(pair.right)}</strong><small>${odds.join(" / ")}</small></button>`;
+  return `<button class="pair${selected}" data-pair="${pair.id}" type="button" ${selectable ? "" : "disabled"}><span class="pair-monsters">${monsterIcon(pair.left)}${monsterIcon(pair.right)}</span><span>Breeding pair</span><strong>${coreLabel(pair.left)} x ${coreLabel(pair.right)}</strong><small>${odds.join(" / ")}</small></button>`;
 }
 
 function dieCard(die: Offspring, index: number): string {
@@ -146,7 +164,7 @@ function dieCard(die: Offspring, index: number): string {
   const fresh = newDieIndexes.has(index) ? " new" : "";
   const canHold = state.phase === "rolling" && state.rollNumber < 3;
   const phenotype = `${die.phenotype.color}, ${die.phenotype.horns ? "horned" : "no horns"}, ${die.phenotype.wings ? "winged" : "no wings"}, ${die.phenotype.bumpy ? "bumpy" : "smooth"}`;
-  return `<button class="offspring${held}${fresh}" data-die="${index}" type="button" aria-pressed="${die.held}" ${canHold ? "" : "disabled"}><span class="sr-only">${die.held ? "Release" : "Hold"} ${genotypeText(die.genotype)}</span>${phenotypeIcon(die)}<strong>${phenotype}</strong><small>${genotypeText(die.genotype)}</small>${state.round === 1 && matchesChallenge(die) ? "<b class=match>Goal match</b>" : ""}<em>${die.held ? "Held" : "Reroll"}</em></button>`;
+  return `<button class="offspring${held}${fresh}" data-die="${index}" type="button" aria-pressed="${die.held}" ${canHold ? "" : "disabled"}><span class="sr-only">${die.held ? "Release" : "Hold"} ${genotypeText(die.genotype)}</span>${phenotypeIcon(die)}<strong>${[phenotype, ...state.extras.filter((locus) => die.genotype[locus] === locus.toLowerCase().repeat(2)).map((locus) => EXTRA_TRAITS[locus])].join(", ")}</strong><small>${coreLabel(die.genotype)}</small>${state.round === 1 && matchesChallenge(die) ? "<b class=match>Goal match</b>" : ""}<em>${die.held ? "Held" : "Reroll"}</em></button>`;
 }
 
 function contractProgress(contract: Contract): string {
@@ -154,7 +172,7 @@ function contractProgress(contract: Contract): string {
   if (dice.length !== 5) return `Worth ${contract.points} points`;
   const count = (matches: (die: Offspring) => boolean): number => dice.filter(matches).length;
   const genotypes = dice.map((die) => genotypeText(die.genotype));
-  const phenotypes = dice.map((die) => phenotypeKey(die.phenotype));
+  const phenotypes = dice.map(phenotypeKey);
   switch (contract.id) {
     case "purple-parade":
       return `${count((die) => die.phenotype.color === "purple")}/5 purple`;
@@ -268,7 +286,7 @@ function guidedRound(pairs: readonly Pair[], pair?: Pair): string {
   const remaining = 3 - state.rollNumber;
   const replacements = state.offspring.filter((die) => !die.held).length;
   const success = matches >= 3;
-  const goal = monsterIcon({ A: "aa", B: "Bb", C: "cc", D: "Dd" });
+  const goal = monsterIcon(genome({ A: "aa", B: "Bb", C: "cc", D: "Dd" }));
   const heldMatches = state.offspring.filter((die) => die.held && matchesChallenge(die));
   const lineup = success ? state.offspring.filter(matchesChallenge).slice(0, 3) : heldMatches;
   const clutch = rolled
@@ -296,7 +314,7 @@ function guidedRound(pairs: readonly Pair[], pair?: Pair): string {
     : "";
   const boards =
     !rolled && pair
-      ? `<details class="squares"><summary>Compare the Punnett squares</summary><div>${LOCI.map((gene) => geneBoard(pair, gene)).join("")}</div></details>`
+      ? `<details class="squares"><summary>Compare the Punnett squares</summary><div>${CORE_LOCI.map((gene) => geneBoard(pair, gene)).join("")}</div>${genomeDetails(pair)}</details>`
       : "";
   const action =
     success || remaining === 0
@@ -327,7 +345,7 @@ function render(): void {
   root.innerHTML =
     state.round === 1
       ? guidedRound(pairs, pair)
-      : `<header><div><p class="eyebrow">Mendelian monster dice</p><h1>Monster <span>Yahtzee</span></h1></div><div class="round"><strong>Round ${state.round} of 10</strong><span>${state.score} points</span></div></header><main class="layout"><aside class="scorecard"><h2>Contract scorecard</h2><p>After any roll, score a matching contract or take zero points.</p><ol>${scorecard()}</ol></aside><section class="play"><div class="intro"><h2>${scoring ? "Choose a contract" : `Roll ${state.rollNumber} of 3`}</h2><p>${message}</p></div><section class="pair-picker"><h3>Choose this round's parents</h3><div>${pairs.map(pairCard).join("")}</div></section><section class="offspring-grid" aria-label="Five potential offspring">${state.offspring.map(dieCard).join("")}</section><div class="actions"><button class="roll" data-roll type="button" ${state.phase !== "rolling" || scoring ? "disabled" : ""}>${state.rollNumber === 0 ? "Roll five offspring" : state.rollNumber < 3 ? `Reroll unheld (${3 - state.rollNumber} remaining)` : "Choose a contract"}</button>${start ? "<span>Choose a pair to begin this round.</span>" : scoring ? "<span>Score a category to start the next round.</span>" : "<span>Click a monster to hold or release it. Rerolls generate replacement offspring.</span>"}</div>${pair === undefined ? "" : `<section class="squares"><h2>Four small Punnett squares</h2><p>Each replacement samples one cell from every independently assorted gene.</p><div>${LOCI.map((gene) => geneBoard(pair, gene)).join("")}</div></section>`}</section></main>`;
+      : `<header><div><p class="eyebrow">Mendelian monster dice</p><h1>Monster <span>Yahtzee</span></h1></div><div class="round"><strong>Round ${state.round} of 10</strong><span>${state.score} points</span></div></header><main class="layout"><aside class="scorecard"><h2>Contract scorecard</h2><p>After any roll, score a matching contract or take zero points.</p><ol>${scorecard()}</ol></aside><section class="play"><div class="intro"><h2>${scoring ? "Choose a contract" : `Roll ${state.rollNumber} of 3`}</h2><p>${message}</p></div><section class="pair-picker"><h3>Choose this round's parents</h3><p>Featured traits · ${state.extras.map((locus) => EXTRA_TRAITS[locus]).join(" and ")}</p><div>${pairs.map(pairCard).join("")}</div></section><section class="offspring-grid" aria-label="Five potential offspring">${state.offspring.map(dieCard).join("")}</section><div class="actions"><button class="roll" data-roll type="button" ${state.phase !== "rolling" || scoring ? "disabled" : ""}>${state.rollNumber === 0 ? "Roll five offspring" : state.rollNumber < 3 ? `Reroll unheld (${3 - state.rollNumber} remaining)` : "Choose a contract"}</button>${start ? "<span>Choose a pair to begin this round.</span>" : scoring ? "<span>Score a category to start the next round.</span>" : "<span>Click a monster to hold or release it. Rerolls generate replacement offspring.</span>"}</div>${pair === undefined ? "" : `<section class="squares"><h2>Four small Punnett squares</h2><p>Each replacement samples one cell from every independently assorted gene.</p><div>${CORE_LOCI.map((gene) => geneBoard(pair, gene)).join("")}</div>${genomeDetails(pair)}</section>`}</section></main>`;
   bind(root);
   if (focusTarget !== undefined) {
     root.querySelector<HTMLElement>(focusTarget)?.focus();

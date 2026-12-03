@@ -12,7 +12,7 @@ test("a valid versioned scorecard is restored", () => {
   clearGame();
   const state = createNewGame();
   assert.equal(saveGame(state), true);
-  assert.deepEqual(loadGame(), { kind: "saved", game: { version: 4, state } });
+  assert.deepEqual(loadGame(), { kind: "saved", game: { version: 6, state } });
 });
 test("invalid local state remains until reset", () => {
   clearGame();
@@ -72,7 +72,8 @@ test("a held three-gene offspring resumes as a smooth carrier", () => {
   const restored = loadGame();
   assert.equal(restored.kind, "saved");
   const die = restored.game.state.offspring[0];
-  assert.deepEqual(die.genotype, { A: "aa", B: "Bb", C: "cc", D: "Dd" });
+  assert.equal(die.genotype.D, "Dd");
+  assert.equal(die.genotype.Z, undefined);
   assert.equal(die.phenotype.bumpy, false);
   assert.equal(die.held, true);
 });

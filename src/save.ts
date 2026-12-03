@@ -8,10 +8,18 @@ import {
   type Offspring,
   type Phase,
 } from "./game";
-import { LOCI, type Locus, phenotypeFor, type Genotype, type Phenotype } from "./genetics";
+import {
+  EXTRA_LOCI,
+  CORE_LOCI,
+  type ExtraLocus,
+  type Locus,
+  phenotypeFor,
+  type RoundGenotype,
+  type Phenotype,
+} from "./genetics";
 
 export const SAVE_KEY = "monster-yahtzee-v3";
-export type SavedGame = { version: 4; state: GameState };
+export type SavedGame = { version: 6; state: GameState };
 export type LoadResult =
   | { kind: "empty" }
   | { kind: "invalid" }
@@ -26,8 +34,12 @@ function gene(value: unknown, locus: Locus): boolean {
     value === `${locus}${locus}` || value === `${locus}${lower}` || value === `${lower}${lower}`
   );
 }
-function genotype(value: unknown): value is Genotype {
-  return record(value) && LOCI.every((locus) => gene(value[locus], locus));
+function genotype(value: unknown, extras: ExtraLocus[]): value is RoundGenotype {
+  return (
+    record(value) &&
+    Object.keys(value).length === CORE_LOCI.length + extras.length &&
+    [...CORE_LOCI, ...extras].every((locus) => gene(value[locus], locus))
+  );
 }
 function phenotype(value: unknown): value is Phenotype {
   return (
@@ -46,10 +58,10 @@ function phase(value: unknown): value is Phase {
     value === "choose-pair" || value === "rolling" || value === "score" || value === "game-over"
   );
 }
-function child(value: unknown): value is Offspring {
+function child(value: unknown, extras: ExtraLocus[]): value is Offspring {
   return (
     record(value) &&
-    genotype(value.genotype) &&
+    genotype(value.genotype, extras) &&
     phenotype(value.phenotype) &&
     typeof value.held === "boolean" &&
     value.phenotype.color === phenotypeFor(value.genotype).color &&
@@ -118,7 +130,11 @@ function validState(value: unknown): value is GameState {
     !phase(value.phase) ||
     !integer(value.score) ||
     !Array.isArray(value.offspring) ||
-    !value.offspring.every(child) ||
+    !Array.isArray(value.extras) ||
+    !(value.extras.length === 0 || value.extras.length === 2) ||
+    new Set(value.extras).size !== value.extras.length ||
+    !value.extras.every((locus) => EXTRA_LOCI.includes(locus)) ||
+    !value.offspring.every((die) => child(die, value.extras as ExtraLocus[])) ||
     !Array.isArray(value.usedContracts) ||
     !value.usedContracts.every((id): id is ContractId =>
       CONTRACTS.some((contract) => contract.id === id),
@@ -145,19 +161,27 @@ export function loadGame(): LoadResult {
     const saved: unknown = JSON.parse(raw);
     if (
       record(saved) &&
-      saved.version === 3 &&
+      (saved.version === 3 || saved.version === 4 || saved.version === 5) &&
       record(saved.state) &&
       Array.isArray(saved.state.offspring)
     ) {
+      const extras = saved.state.round === 1 ? [] : EXTRA_LOCI.slice(0, 2);
+      saved.state.extras = extras;
       for (const die of saved.state.offspring) {
         if (!record(die) || !record(die.genotype) || !record(die.phenotype))
           return { kind: "invalid" };
-        die.genotype.D = "Dd";
-        die.phenotype.bumpy = false;
+        if (saved.version === 3 && die.genotype.D === undefined) {
+          die.genotype.D = "Dd";
+          die.phenotype.bumpy = false;
+        }
+        for (const locus of EXTRA_LOCI) {
+          if (!extras.includes(locus)) delete die.genotype[locus];
+          else if (saved.version !== 5) die.genotype[locus] = locus + locus.toLowerCase();
+        }
       }
-      saved.version = 4;
+      saved.version = 6;
     }
-    return record(saved) && saved.version === 4 && validState(saved.state)
+    return record(saved) && saved.version === 6 && validState(saved.state)
       ? { kind: "saved", game: saved as SavedGame }
       : { kind: "invalid" };
   } catch {
@@ -166,7 +190,7 @@ export function loadGame(): LoadResult {
 }
 export function saveGame(state: GameState): boolean {
   try {
-    localStorage.setItem(SAVE_KEY, JSON.stringify({ version: 3, state }));
+    localStorage.setItem(SAVE_KEY, JSON.stringify({ version: 6, state }));
     return true;
   } catch {
     return false;

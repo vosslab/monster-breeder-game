@@ -19,8 +19,11 @@ or move on for zero after the last roll. Round two opens the full scorecard.
 
 ## Read the dice
 
-Each replacement offspring inherits one allele from each parent at each of
-four independent genes. The four Punnett squares show the possible outcomes.
+The game draws from 26 features. The tutorial uses the four illustrated genes.
+Each later round adds two randomly selected features, such as quacking or frost.
+All five offspring share that round’s gene set. Rerolling samples fresh alleles
+at those genes. Expressed features appear on the cards and count toward
+Full House and Monster Zoo.
 
 | Gene  | Dominant phenotype | Recessive phenotype |
 | ----- | ------------------ | ------------------- |
@@ -63,7 +66,7 @@ preview sessions.
 `dist/` is the production artifact for GitHub Pages. The editable monster art
 lives in [src/monsters.svg](src/monsters.svg) and is copied into that artifact during the build.
 
-See [src/genetics.ts](src/genetics.ts) for how each die samples the four squares and
+See [src/genetics.ts](src/genetics.ts) for how each die samples the round’s active loci and
 [src/game.ts](src/game.ts) for the breeding pairs and contract rules.
 
 ## License

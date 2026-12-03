@@ -1,5 +1,9 @@
 import {
   boardsFor,
+  EXTRA_LOCI,
+  type ExtraLocus,
+  type RoundGenotype,
+  genome,
   genotypeLabel,
   phenotypeFor,
   sampleGenotype,
@@ -17,23 +21,23 @@ export type Pair = { id: string; left: Genotype; right: Genotype };
 export const PAIRS: readonly Pair[] = [
   {
     id: "all-mixed",
-    left: { A: "Aa", B: "Bb", C: "Cc", D: "Dd" },
-    right: { A: "Aa", B: "Bb", C: "Cc", D: "Dd" },
+    left: genome({ A: "Aa", B: "Bb", C: "Cc", D: "Dd" }),
+    right: genome({ A: "Aa", B: "Bb", C: "Cc", D: "Dd" }),
   },
   {
     id: "green-horns",
-    left: { A: "Aa", B: "BB", C: "Cc", D: "Dd" },
-    right: { A: "aa", B: "Bb", C: "Cc", D: "dd" },
+    left: genome({ A: "Aa", B: "BB", C: "Cc", D: "Dd" }),
+    right: genome({ A: "aa", B: "Bb", C: "Cc", D: "dd" }, "recessive"),
   },
   {
     id: "purple-flight",
-    left: { A: "AA", B: "Bb", C: "CC", D: "Dd" },
-    right: { A: "AA", B: "bb", C: "CC", D: "DD" },
+    left: genome({ A: "AA", B: "Bb", C: "CC", D: "Dd" }, "dominant"),
+    right: genome({ A: "AA", B: "bb", C: "CC", D: "DD" }, "dominant"),
   },
   {
     id: "recessive-hunt",
-    left: { A: "Aa", B: "Bb", C: "Cc", D: "Dd" },
-    right: { A: "aa", B: "bb", C: "cc", D: "dd" },
+    left: genome({ A: "Aa", B: "Bb", C: "Cc", D: "Dd" }),
+    right: genome({ A: "aa", B: "bb", C: "cc", D: "dd" }, "recessive"),
   },
 ];
 
@@ -97,9 +101,10 @@ export const CONTRACTS: readonly Contract[] = [
   },
 ];
 
-export type Offspring = { genotype: Genotype; phenotype: Phenotype; held: boolean };
+export type Offspring = { genotype: RoundGenotype; phenotype: Phenotype; held: boolean };
 export type Phase = "choose-pair" | "rolling" | "score" | "game-over";
 export type GameState = {
+  extras: ExtraLocus[];
   round: number;
   rollNumber: number;
   phase: Phase;
@@ -112,6 +117,7 @@ export type GameState = {
 
 export function createNewGame(): GameState {
   return {
+    extras: [],
     round: 1,
     rollNumber: 0,
     phase: "choose-pair",
@@ -145,9 +151,9 @@ export function selectPair(state: GameState, pairId: string): GameState {
   return { ...state, phase: "rolling", selectedPairId: pairId };
 }
 
-function sample(pairId: string, random: () => number): Offspring {
+function sample(pairId: string, random: () => number, extras: ExtraLocus[]): Offspring {
   const pair = getPair(pairId);
-  const genotype = sampleGenotype(pair.left, pair.right, random);
+  const genotype = sampleGenotype(pair.left, pair.right, random, extras);
   return { genotype, phenotype: phenotypeFor(genotype), held: false };
 }
 export function rollUnheld(state: GameState, random: () => number = Math.random): GameState {
@@ -156,9 +162,11 @@ export function rollUnheld(state: GameState, random: () => number = Math.random)
   if (state.rollNumber >= ROLLS_PER_ROUND) throw new Error("All rolls are used. Pick a contract.");
   const offspring =
     state.offspring.length === 0
-      ? Array.from({ length: DICE_PER_ROUND }, () => sample(state.selectedPairId!, random))
+      ? Array.from({ length: DICE_PER_ROUND }, () =>
+          sample(state.selectedPairId!, random, state.extras),
+        )
       : state.offspring.map((monster) =>
-          monster.held ? monster : sample(state.selectedPairId!, random),
+          monster.held ? monster : sample(state.selectedPairId!, random, state.extras),
         );
   const rollNumber = state.rollNumber + 1;
   return {
@@ -180,15 +188,16 @@ export function toggleHeld(state: GameState, index: number): GameState {
     ),
   };
 }
-export function phenotypeKey(phenotype: Phenotype): string {
-  return `${phenotype.color}-${phenotype.horns}-${phenotype.wings}-${phenotype.bumpy}`;
+export function phenotypeKey({ phenotype, genotype }: Offspring): string {
+  const expressed = EXTRA_LOCI.filter((locus) => genotype[locus] === locus.toLowerCase().repeat(2));
+  return `${phenotype.color}-${phenotype.horns}-${phenotype.wings}-${phenotype.bumpy}-${expressed.join("")}`;
 }
 export function meetsContract(id: ContractId, offspring: Offspring[]): boolean {
   if (offspring.length !== DICE_PER_ROUND) return false;
   const count = (predicate: (monster: Offspring) => boolean): number =>
     offspring.filter(predicate).length;
   const genotypes = offspring.map((monster) => genotypeLabel(monster.genotype));
-  const phenotypes = offspring.map((monster) => phenotypeKey(monster.phenotype));
+  const phenotypes = offspring.map(phenotypeKey);
   const frequency = (items: string[]): number[] =>
     Object.values(
       items.reduce<Record<string, number>>(
@@ -236,6 +245,7 @@ export function scoreContract(state: GameState, id: ContractId): GameState {
   const gameOver = usedContracts.length === ROUNDS_PER_GAME;
   return {
     ...state,
+    extras: gameOver ? [] : nextFeatures(state.extras),
     round: gameOver ? state.round : state.round + 1,
     rollNumber: 0,
     phase: gameOver ? "game-over" : "choose-pair",
@@ -245,4 +255,10 @@ export function scoreContract(state: GameState, id: ContractId): GameState {
     scoredContracts: { ...state.scoredContracts, [id]: earned },
     score: state.score + earned,
   };
+}
+
+function nextFeatures(previous: ExtraLocus[]): ExtraLocus[] {
+  const pool = EXTRA_LOCI.filter((locus) => !previous.includes(locus));
+  const draw = (): ExtraLocus => pool.splice(Math.floor(Math.random() * pool.length), 1)[0]!;
+  return [draw(), draw()].sort();
 }

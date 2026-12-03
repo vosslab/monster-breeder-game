@@ -2,6 +2,10 @@
 
 ### Additions and New Features
 
+- Draw two featured genes per scorecard round from the 22 optional traits.
+
+- Expanded inheritance to 26 genes and added an optional E-Z trait inspector.
+
 - Replaced the one-gene nursery prototype with Monster Yahtzee, a ten-round
   scorecard game with five rerollable offspring per round.
 - Added three independently assorting complete-dominance genes for body color,

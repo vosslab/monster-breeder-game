@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { genome } from "../src/genetics.ts";
 import {
   availablePairs,
   boardsForPair,
@@ -17,7 +18,7 @@ const sequence = (...values) => {
   return () => values[current++ % values.length];
 };
 
-test("a round rolls five independent four-locus offspring and rerolls only released monsters", () => {
+test("a round rolls five offspring and rerolls only released monsters", () => {
   let state = selectPair(createNewGame(), "all-mixed");
   state = rollUnheld(
     state,
@@ -56,7 +57,7 @@ test("every round offers a cross with even odds for each recessive trait", () =>
 
 function monster(A, B, C) {
   return {
-    genotype: { A, B, C, D: "Dd" },
+    genotype: genome({ A, B, C, D: "Dd" }),
     phenotype: {
       color: A === "aa" ? "green" : "purple",
       horns: B !== "bb",
@@ -99,6 +100,9 @@ test("a scorecard contract is consumed even when used as a scratch", () => {
   let state = selectPair(createNewGame(), "all-mixed");
   state = rollUnheld(state, () => 0);
   state = scoreContract(state, "triple-recessive");
+  assert.equal(new Set(state.extras).size, 2);
+  const next = rollUnheld(selectPair(state, "all-mixed"), () => 0);
+  assert.deepEqual(Object.keys(next.offspring[0].genotype), ["A", "B", "C", "D", ...state.extras]);
   assert.equal(state.score, 0);
   assert.deepEqual(state.usedContracts, ["triple-recessive"]);
   assert.deepEqual(state.scoredContracts, { "triple-recessive": 0 });
