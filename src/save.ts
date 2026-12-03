@@ -20,7 +20,7 @@ import {
 } from "./genetics";
 
 export const SAVE_KEY = "monster-yahtzee.game";
-export const SAVE_VERSION = 5;
+export const SAVE_VERSION = 6;
 export type SavedGame = { version: typeof SAVE_VERSION; state: GameState };
 export type LoadResult =
   | { kind: "empty" }

@@ -2,6 +2,8 @@
 
 ### Additions and New Features
 
+- Removed spotlight scoring. All active genes share one display, with explicit phenotype goals for Hornless Trio, Bumpy Herd, and Green and Hornless.
+
 - Enclose frosted hatchlings in a translucent ice cube sized around their horns and wings.
 
 - Draw all 22 spotlight traits directly on the hatchling and enlarge the bumpy coat scales.

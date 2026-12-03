@@ -19,9 +19,9 @@ or move on for zero after the last roll. That finishes the opening turn. Fill th
 
 ## Read the dice
 
-Round one uses the two illustrated genes drawn for your opening challenge. Round two uses color, horns, and a randomly drawn spotlight trait.
-Round three adds wings, and round four adds coat. The remaining rounds use five genes,
-with a fresh spotlight each round for Spotlight Trio, Feature Sweep, and Green Specialists.
+Round one uses two randomly drawn illustrated genes. Round two uses body color, horns,
+and one randomly drawn gene such as frost or fuzz. Round three uses four genes and
+round four uses five. Each round lists its genes together with their Punnett squares.
 All five offspring share that round’s gene set. Rerolling samples fresh alleles
 at those genes. Expressed features appear on the cards and count toward
 Full House and Monster Zoo.
@@ -36,7 +36,7 @@ Full House and Monster Zoo.
 You get up to three rolls per turn. Score one unused contract after any roll,
 or scratch it for zero. The 13 contracts are split across four rounds. Each round keeps its gene set until every contract on its scorecard has been scored or scratched. Full House looks for
 three monsters of one appearance and two of another. Identical Quintuplets
-requires all five to share every expressed trait, including the spotlight trait when active.
+requires all five to share every expressed trait.
 
 ## Play locally
 

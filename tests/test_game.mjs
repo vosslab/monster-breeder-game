@@ -104,6 +104,24 @@ test("each contract recognizes its distinct genetics pattern", () => {
     ]),
     true,
   );
+  assert.equal(
+    meetsContract("hornless-trio", [hornless, recessive, recessive, purple, purple]),
+    true,
+  );
+  assert.equal(
+    meetsContract("green-hornless", [hornless, recessive, recessive, green, green]),
+    false,
+  );
+  assert.equal(
+    meetsContract("green-hornless", [recessive, recessive, recessive, purple, purple]),
+    true,
+  );
+  const bumpy = {
+    ...purple,
+    genotype: { ...purple.genotype, D: "dd" },
+    phenotype: { ...purple.phenotype, bumpy: true },
+  };
+  assert.equal(meetsContract("bumpy-herd", Array(5).fill(bumpy)), true);
   const fuzzy = { ...purple, genotype: { ...purple.genotype, F: "ff" } };
   assert.equal(
     meetsContract("identical-quintuplets", [purple, purple, purple, purple, fuzzy]),
@@ -114,10 +132,7 @@ test("each contract recognizes its distinct genetics pattern", () => {
     true,
   );
   assert.equal(
-    meetsContract("opening-challenge", [green, green, green, purple, purple], undefined, [
-      "A",
-      "B",
-    ]),
+    meetsContract("opening-challenge", [green, green, green, purple, purple], ["A", "B"]),
     true,
   );
 });

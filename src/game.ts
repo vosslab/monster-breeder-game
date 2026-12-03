@@ -47,9 +47,9 @@ export const PAIRS: readonly Pair[] = [
 ];
 
 export type ContractId =
-  | "feature-trio"
-  | "feature-herd"
-  | "green-specialists"
+  | "hornless-trio"
+  | "bumpy-herd"
+  | "green-hornless"
   | "purple-parade"
   | "horn-club"
   | "green-trio"
@@ -69,24 +69,24 @@ export type Contract = {
 };
 export const CONTRACTS: readonly Contract[] = [
   {
-    id: "feature-trio",
+    id: "hornless-trio",
     round: 2,
-    name: "Spotlight Trio",
-    description: "Three monsters expressing the spotlight trait",
+    name: "Hornless Trio",
+    description: "At least three hornless monsters",
     points: 15,
   },
   {
-    id: "feature-herd",
+    id: "bumpy-herd",
     round: 4,
-    name: "Feature Sweep",
-    description: "All five expressing the spotlight trait",
+    name: "Bumpy Herd",
+    description: "Five bumpy monsters",
     points: 50,
   },
   {
-    id: "green-specialists",
+    id: "green-hornless",
     round: 3,
-    name: "Green Specialists",
-    description: "Three green monsters expressing the spotlight trait",
+    name: "Green and Hornless",
+    description: "At least three green hornless monsters",
     points: 40,
   },
   {
@@ -262,22 +262,9 @@ export function phenotypeKey({ phenotype, genotype }: Offspring): string {
   const expressed = EXTRA_LOCI.filter((locus) => genotype[locus] === locus.toLowerCase().repeat(2));
   return `${phenotype.color}-${phenotype.horns}-${phenotype.wings}-${phenotype.bumpy}-${expressed.join("")}`;
 }
-export function spotlightCount(
-  offspring: Offspring[],
-  locus: ExtraLocus | undefined,
-  greenOnly: boolean,
-): number {
-  if (!locus) return 0;
-  return offspring.filter(
-    (die) =>
-      die.genotype[locus] === locus.toLowerCase().repeat(2) &&
-      (!greenOnly || die.phenotype.color === "green"),
-  ).length;
-}
 export function meetsContract(
   id: ContractId,
   offspring: Offspring[],
-  spotlight?: ExtraLocus,
   opening: CoreLocus[] = [],
 ): boolean {
   if (offspring.length !== DICE_PER_ROUND) return false;
@@ -292,12 +279,12 @@ export function meetsContract(
       ),
     ).sort((left, right) => left - right);
   switch (id) {
-    case "feature-trio":
-      return spotlightCount(offspring, spotlight, false) >= 3;
-    case "feature-herd":
-      return spotlightCount(offspring, spotlight, false) === 5;
-    case "green-specialists":
-      return spotlightCount(offspring, spotlight, true) >= 3;
+    case "hornless-trio":
+      return count((die) => die.genotype.B === "bb") >= 3;
+    case "bumpy-herd":
+      return count((die) => die.phenotype.bumpy) === 5;
+    case "green-hornless":
+      return count((die) => die.phenotype.color === "green" && die.genotype.B === "bb") >= 3;
     case "purple-parade":
       return count((monster) => monster.phenotype.color === "purple") === 5;
     case "horn-club":
@@ -342,9 +329,7 @@ export function scoreContract(state: GameState, id: ContractId): GameState {
   if (!contract) throw new Error("Choose a contract on the scorecard.");
   const results: GameState["results"] = {
     ...state.results,
-    [id]: meetsContract(id, state.offspring, state.extras[0], state.opening)
-      ? "fulfilled"
-      : "scratched",
+    [id]: meetsContract(id, state.offspring, state.opening) ? "fulfilled" : "scratched",
   };
   const complete = roundContracts(state.round).every(
     (contract) => results[contract.id] !== undefined,
