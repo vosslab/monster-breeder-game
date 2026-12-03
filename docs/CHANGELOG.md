@@ -67,6 +67,9 @@
 
 ### Developer Tests and Notes
 
+- Refresh the README gameplay captures for inline trait icons and add a
+  scorecard close-up. Reproduce it with `node devel/capture_hatchery.mjs --contracts`.
+
 - Refresh the README and gameplay captures to show parent genotypes, gene
   letters, hatching, and the current contract states.
 

@@ -1,9 +1,10 @@
 /**
- * Capture the README's parent picker, hatch animation, and scoring example.
+ * Capture the README's parent picker, hatch animation, and contract examples.
  *
  * Usage:
  *   node devel/capture_hatchery.mjs [url] [webp-output]
  *   node devel/capture_hatchery.mjs --parents [url] [webp-output]
+ *   node devel/capture_hatchery.mjs --contracts [url] [webp-output]
  *   node devel/capture_hatchery.mjs --demo [url] [webp-output]
  *   node devel/capture_hatchery.mjs --hatch [url] [webp-output]
  *
@@ -26,20 +27,18 @@ import { chromium } from "playwright";
 const root = resolve(fileURLToPath(new URL("..", import.meta.url)));
 const dist = resolve(root, "dist");
 const argumentsAfterNode = process.argv.slice(2);
-const demo = argumentsAfterNode[0] === "--demo";
-const hatch = argumentsAfterNode[0] === "--hatch";
-const parents = argumentsAfterNode[0] === "--parents";
-const [suppliedUrl, suppliedOutput] =
-  demo || hatch || parents ? argumentsAfterNode.slice(1) : argumentsAfterNode;
+const mode = argumentsAfterNode[0];
+const captureNames = new Map([
+  ["--demo", "hold_and_hatch_demo"],
+  ["--hatch", "egg_hatch"],
+  ["--parents", "choose_parents"],
+  ["--contracts", "contract_traits"],
+]);
+const [suppliedUrl, suppliedOutput] = captureNames.has(mode)
+  ? argumentsAfterNode.slice(1)
+  : argumentsAfterNode;
 const output = resolve(
-  suppliedOutput ??
-    (hatch
-      ? "/tmp/monster_yahtzee_egg_hatch.webp"
-      : demo
-        ? "/tmp/monster_yahtzee_hold_and_hatch_demo.webp"
-        : parents
-          ? "/tmp/monster_yahtzee_choose_parents.webp"
-          : "/tmp/monster_yahtzee_held_roll.webp"),
+  suppliedOutput ?? `/tmp/monster_yahtzee_${captureNames.get(mode) ?? "held_roll"}.webp`,
 );
 if (extname(output) !== ".webp") throw new Error("Capture output must use a .webp filename.");
 const run = promisify(execFile);
@@ -96,9 +95,29 @@ async function captureStatic(page) {
   await saveStill(page);
 }
 
-async function saveStill(page) {
-  const screenshot = await page.screenshot({ type: "png" });
+async function saveStill(view) {
+  const screenshot = await view.screenshot({ type: "png" });
   execFileSync("cwebp", ["-quiet", "-q", "90", "-o", output, "--", "-"], { input: screenshot });
+}
+
+async function captureContracts(page) {
+  for (const contractCount of [2, 4]) {
+    for (let resolved = 0; resolved < contractCount; resolved += 1) {
+      await page.getByRole("radio", { name: "Mixed" }).check();
+      await page.getByRole("button", { name: "Hatch five offspring" }).click();
+      const reroll = page.getByRole("button", { name: "Reroll unheld offspring" });
+      await reroll.click();
+      await reroll.click();
+      await page.locator("[data-score]").first().click();
+    }
+    await page.getByRole("button", { name: /continue to round/i }).click();
+  }
+
+  const scorecard = page.getByRole("complementary", { name: "Scorecard" });
+  const triple = scorecard.locator(".contract").filter({ hasText: "Triple Traits" });
+  for (const label of ["X: Yellow glow", "I: Icy", "F: Fuzzy"])
+    await triple.getByText(label, { exact: true }).locator(".trait-icon").waitFor();
+  await saveStill(scorecard);
 }
 
 async function captureDemo(page) {
@@ -221,20 +240,28 @@ async function captureHatch(page) {
 let browser;
 try {
   browser = await chromium.launch();
+  const contracts = mode === "--contracts";
+  const hatch = mode === "--hatch";
+  const parents = mode === "--parents";
+  const width = contracts ? 1024 : hatch || parents ? 1280 : 1600;
   const page = await browser.newPage({
-    colorScheme: "dark",
+    colorScheme: contracts ? "light" : "dark",
     reducedMotion: hatch ? "no-preference" : "reduce",
-    viewport: hatch || parents ? { width: 1280, height: 800 } : { width: 1600, height: 1000 },
+    viewport: { width, height: parents ? 832 : width * 0.625 },
   });
-  await page.addInitScript(() => {
-    const draws = [0, 0, 0, 0.99, 0, 0.99, 0, 0.99, 0.99, 0, 0.99, 0];
+  // The third round draws Glow, Frost, Coat, and Build in this order.
+  const draws = contracts
+    ? [0, 0, 0, 0, 0, 14.5 / 16, 8.5 / 15, 5.5 / 14, 6.5 / 13]
+    : [0, 0, 0, 0.99, 0, 0.99, 0, 0.99, 0.99, 0, 0.99, 0];
+  await page.addInitScript((deal) => {
     let index = 0;
-    Math.random = () => draws[index++] ?? 0;
-  });
+    Math.random = () => deal[index++] ?? 0;
+  }, draws);
   await page.goto(url, { waitUntil: "networkidle" });
   await page.evaluate(() => document.fonts.ready);
   if (hatch) await captureHatch(page);
-  else if (demo) await captureDemo(page);
+  else if (mode === "--demo") await captureDemo(page);
+  else if (contracts) await captureContracts(page);
   else if (parents) {
     await page.getByRole("radio", { name: "Focused" }).waitFor();
     await saveStill(page);

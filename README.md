@@ -13,11 +13,12 @@ The opening screen shows how many genes are tested, each parent's genotype, and 
 contracts you can aim for. The hatch preview shows five spotted eggs cracking open.
 
 <details open>
-<summary>Opening screen and hatch animation</summary>
+<summary>Opening screen, hatch animation, and contract icons</summary>
 
 <!-- screenshots:begin (managed by screenshot-docs) -->
-![Three illustrated parent pairs with their genotypes and odds, above the opening contracts](docs/screenshots/choose_parents.webp)
+![Three illustrated parent pairs with their genotypes and odds, above the opening contracts with inline trait icons](docs/screenshots/choose_parents.webp)
 ![Five spotted eggs wobble, split open, and reveal purple and green monsters](docs/screenshots/egg_hatch.webp)
+![Round three contracts with a yellow sparkle for Glow, an ice cube for Icy, and a tuft for Fuzzy](docs/screenshots/contract_traits.webp)
 <!-- screenshots:end -->
 
 </details>
