@@ -76,7 +76,7 @@ function safeClassName(className: string): string {
 }
 
 /**
- * Return a decorative 128-unit hatchling portrait for any complete or partial
+ * Return a decorative hatchling portrait for any complete or partial
  * phenotype. Missing loci intentionally produce a neutral field-guide body,
  * which lets contract cards show just the traits required by the goal.
  */
@@ -120,7 +120,11 @@ export function portrait(phenotype: Partial<Phenotype>, className = "monster"): 
       ].join("")
     : creature;
 
-  return `<svg class="${safeClassName(className)}" viewBox="0 0 128 128" aria-hidden="true" focusable="false">${glow ? use("glow-aura") : ""}${scene}${glow ? use("trait-X") : ""}</svg>`;
+  const viewBox = glow ? "-10 -10 148 148" : "0 0 128 128";
+  const artwork = glow
+    ? `${use("glow-aura")}<g filter="url(monsters.svg#glow-light)">${scene}</g>${use("trait-X")}`
+    : scene;
+  return `<svg class="${safeClassName(className)}" viewBox="${viewBox}" aria-hidden="true" focusable="false">${artwork}</svg>`;
 }
 
 function examplePortrait(loci: readonly Locus[], alternateTraits: readonly number[] = []): string {

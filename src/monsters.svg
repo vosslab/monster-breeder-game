@@ -165,10 +165,17 @@
         <path fill="#fff9dc" d="M61 25q-4-5 1-11 7 7 3 11Z"/>
       </g>
     </symbol>
-    <symbol id="glow-aura" viewBox="0 0 128 128">
-      <circle cx="64" cy="64" r="61.5" fill="#ffcf43" stroke="#b87520" stroke-width="3"/>
-      <circle cx="64" cy="64" r="52" fill="#fff38a"/>
-    </symbol>
+    <g id="glow-aura">
+      <circle cx="64" cy="64" r="72" fill="#ffcf43" stroke="#b87520" stroke-width="2.5"/>
+      <circle cx="64" cy="64" r="60" fill="#fff38a"/>
+    </g>
+    <filter id="glow-light" color-interpolation-filters="sRGB">
+      <feComponentTransfer>
+        <feFuncR type="linear" slope="1.1"/>
+        <feFuncG type="linear" slope="1.1"/>
+        <feFuncB type="linear" slope="1.1"/>
+      </feComponentTransfer>
+    </filter>
     <symbol id="trait-X" viewBox="0 0 128 128">
       <title>Yellow glow</title>
       <path d="M18 35l4 12 11 4-11 4-4 12-4-12-11-4 11-4Z

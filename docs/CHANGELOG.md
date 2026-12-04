@@ -2,6 +2,8 @@
 
 ### Additions and New Features
 
+- Widen the Yellow glow halo and subtly brighten the artwork inside it.
+
 - Give Quacky an open duck bill with a broad, rounded tip.
 
 - Separate overlapping traits in monster portraits. Move Pungent behind the
